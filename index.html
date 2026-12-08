@@ -120,9 +120,9 @@ const sim=(a,b)=>a===b||1-lev(a,b)/Math.max(a.length,b.length)>=THR;
 
 const TA="أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",BI="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
 const off=()=>$("pre").checked?(cur.n===1||cur.n===9?1:2):0;
-const V=()=>(off()===2?[TA,BI]:off()===1?[TA]:[]).concat(cur.v);
+const getV=()=>(off()===2?[TA,BI]:off()===1?[TA]:[]).concat(cur.v);
 const lab=v=>v<off()?["اعوذ باللہ","بسم اللہ"][v]:"آیت "+(v-off()+1);
-function build(){W=[];V().forEach((t,v)=>t.split(" ").forEach(w=>W.push({t:w,n:norm(w),v})))}
+function build(){W=[];getV().forEach((t,v)=>t.split(" ").forEach(w=>W.push({t:w,n:norm(w),v})))}
 function vstart(v){return W.findIndex(w=>w.v===v)}
 
 function init(){
@@ -147,7 +147,7 @@ async function pick(n){
   try{cur=await load(n)}catch(e){msg("⚠️ یہ سورت لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کریں۔");if($("ssel"))$("ssel").value=cur.n;return}
   if($("ssel"))$("ssel").value=n;pos=0;build();
   let h="",idx=0;
-  V().forEach((t,v)=>{h+=`<div class="p v" id="v${v}"><b>${v<off()?"◆":v-off()+1}</b><div class="ar">${t.split(" ").map(w=>`<span id="w${idx++}" onclick="playAyah(${v})">${w}</span>`).join("")}</div></div>`});
+  getV().forEach((t,v)=>{h+=`<div class="p v" id="v${v}"><b>${v<off()?"◆":v-off()+1}</b><div class="ar">${t.split(" ").map(w=>`<span id="w${idx++}" onclick="playAyah(${v})">${w}</span>`).join("")}</div></div>`});
   $("verses").innerHTML=h;card();msg(`سورۃ ${NM[n-1]} منتخب ہے۔ "تلاوت شروع کریں" دبائیں۔`)}
 function paint(){W.forEach((w,i)=>{const e=$("w"+i);if(e)e.className=i<pos?"ok":""});
   document.querySelectorAll(".v").forEach(e=>e.classList.remove("vx"))}
@@ -274,7 +274,7 @@ const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>
 
 async function loadProf(){prof=null;if(!me)return;const{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();prof=data}
 function renderNav(){
-  const t=[["practice","🎤 مشق"]];
+  const t=[["practice","🎤  مشق"]];
   if(!me)t.push(["auth","👤 سائن اپ / لاگ ان"]);
   else{
     if(prof&&prof.role==="learner")t.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
