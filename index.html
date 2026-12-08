@@ -114,7 +114,7 @@ const $=i=>document.getElementById(i);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const audio=new Audio();
 
-const norm=s=>s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[^\u0621-\u064A]/g,"");
+const norm=s=>s.replace(/[ً-ٰٟۖ-ۭـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[^ء-ي]/g,"");
 function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const sim=(a,b)=>a===b||1-lev(a,b)/Math.max(a.length,b.length)>=THR;
 
@@ -274,7 +274,7 @@ const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>
 
 async function loadProf(){prof=null;if(!me)return;const{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();prof=data}
 function renderNav(){
-  const t=[["practice","🎤  مشق"]];
+  const t=[["practice","🎤 مشق"]];
   if(!me)t.push(["auth","👤 سائن اپ / لاگ ان"]);
   else{
     if(prof&&prof.role==="learner")t.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
@@ -286,7 +286,7 @@ function go(k){
   if(!me&&k!=="practice")k="auth";
   if(k!=="practice"&&listening)halt();
   tab=k;$("practice").hidden=k!=="practice";A.hidden=k==="practice";renderNav();
-  if(k!=="practice")(V[k]||V.account)()}
+  if(k!=="practice")(Views[k]||Views.account)()}
 SB.auth.onAuthStateChange((ev,ss)=>{me=ss?ss.user:null;
   setTimeout(async()=>{await loadProf();
     if(me&&tab==="auth")tab=prof&&prof.role==="admin"?"admin":prof&&prof.role==="teacher"?"tprofile":"teachers";
@@ -317,17 +317,17 @@ async function saveT(submit){
   const row={user_id:me.id,bio:$("t1").value,education:$("t2").value,experience:$("t3").value,wifaq_registered:$("t4").checked,sanad_path:path};
   if(submit){if(!row.education||!path)return say("تعلیم لکھیں اور سند اپلوڈ کریں۔");row.verification_status="pending"}
   const{error}=await SB.from("teacher_profiles").upsert(row);
-  say(error?"خرابی: "+error.message:submit?"ویریفکیشن کے لیے بھیج دی گئی۔":"محفوظ ہو گیا۔");V.tprofile()}
-async function ansReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(error)say(error.message);V.treq()}
+  say(error?"خرابی: "+error.message:submit?"ویریفکیشن کے لیے بھیج دی گئی۔":"محفوظ ہو گیا۔");Views.tprofile()}
+async function ansReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(error)say(error.message);Views.treq()}
 
 async function verT(id,ok){const n=ok?null:prompt("مسترد کرنے کی وجہ:");if(!ok&&n===null)return;
-  const{error}=await SB.from("teacher_profiles").update({verification_status:ok?"verified":"rejected",admin_note:n}).eq("user_id",id);if(error)say(error.message);V.admin()}
+  const{error}=await SB.from("teacher_profiles").update({verification_status:ok?"verified":"rejected",admin_note:n}).eq("user_id",id);if(error)say(error.message);Views.admin()}
 async function seeSanad(p){const{data,error}=await SB.storage.from("sanad").createSignedUrl(p,300);if(error)return say(error.message);window.open(data.signedUrl,"_blank")}
-async function admReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"admin_approved":"admin_rejected"}).eq("id",id);if(error)say(error.message);V.admin()}
-async function repClose(id){await SB.from("reports").update({status:"closed"}).eq("id",id);V.admin()}
-async function setFee(id,paid,role){const{error}=await SB.from("profiles").update({fee_status:paid?"paid":"unpaid",plan:paid&&role==="teacher"?"premium":"free"}).eq("id",id);if(error)say(error.message);V.admin()}
+async function admReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"admin_approved":"admin_rejected"}).eq("id",id);if(error)say(error.message);Views.admin()}
+async function repClose(id){await SB.from("reports").update({status:"closed"}).eq("id",id);Views.admin()}
+async function setFee(id,paid,role){const{error}=await SB.from("profiles").update({fee_status:paid?"paid":"unpaid",plan:paid&&role==="teacher"?"premium":"free"}).eq("id",id);if(error)say(error.message);Views.admin()}
 
-const V={
+const Views={
   auth(){A.innerHTML=`<div class="p"><h2>سائن اپ / لاگ ان</h2>
   <label><input type="radio" name="role" value="learner" checked> قرآن سیکھنا چاہتا/چاہتی ہوں</label>
   <label><input type="radio" name="role" value="teacher"> قرآن پڑھانا چاہتا/چاہتی ہوں</label>
