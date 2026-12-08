@@ -272,7 +272,17 @@ const VS={not_submitted:"ابھی جمع نہیں کی",pending:"ویریفکی�
 const FS={unpaid:"ادا نہیں ہوئی",pending:"جانچ میں",paid:"ادا شدہ ✅"};
 const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>'};
 
-async function loadProf(){prof=null;if(!me)return;const{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();prof=data}
+async function loadProf(){
+  prof=null;if(!me)return;
+  let{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
+  if(!data){
+    const m=me.user_metadata||{};
+    const row={id:me.id,full_name:m.full_name||"",gender:m.gender==="female"?"female":"male",role:m.role==="teacher"?"teacher":"learner"};
+    const res=await SB.from("profiles").upsert(row).select("*").maybeSingle();
+    data=res.data||row;
+  }
+  prof=data;
+}
 function renderNav(){
   const t=[["practice","🎤 مشق"]];
   if(!me)t.push(["auth","👤 سائن اپ / لاگ ان"]);
@@ -287,10 +297,19 @@ function go(k){
   if(k!=="practice"&&listening)halt();
   tab=k;$("practice").hidden=k!=="practice";A.hidden=k==="practice";renderNav();
   if(k!=="practice")(Views[k]||Views.account)()}
-SB.auth.onAuthStateChange((ev,ss)=>{me=ss?ss.user:null;
-  setTimeout(async()=>{await loadProf();
-    if(me&&tab==="auth")tab=prof&&prof.role==="admin"?"admin":prof&&prof.role==="teacher"?"tprofile":"teachers";
-    if(!me&&tab!=="practice")tab="auth";go(tab)},0)});
+async function syncUser(ss){
+  me=ss?ss.user:null;
+  if(!me){const r=await SB.auth.getSession();me=r.data&&r.data.session?r.data.session.user:null}
+  await loadProf();
+  if(me){
+    if(tab==="auth"||tab==="practice"&&(location.hash.includes("access_token")||location.search.includes("code="))){
+      tab=prof&&prof.role==="admin"?"admin":prof&&prof.role==="teacher"?"tprofile":"teachers";
+    }
+    if(location.hash||location.search.includes("code="))history.replaceState(null,"",location.pathname);
+  }else if(tab!=="practice"){tab="auth"}
+  go(tab);
+}
+SB.auth.onAuthStateChange((ev,ss)=>{setTimeout(()=>syncUser(ss),0)});
 
 async function sendLink(){
   const email=$("em").value.trim();if(!email)return say("ای میل لکھیں");
@@ -378,7 +397,7 @@ const Views={
       sec("رپورٹس",c.data,r=>`<div class="p">${esc(r.r&&r.r.full_name)} نے ${esc(r.x&&r.x.full_name)} کی رپورٹ کی:<div class="tr">${esc(r.reason)}</div><button onclick="repClose(${r.id})">بند کریں</button></div>`)+
       sec("صارفین اور فیس",d.data,u=>`<div class="p">${esc(u.full_name)} <small>${RS[u.role]} · ${esc(u.phone)} · فیس: ${FS[u.fee_status]}</small><div class="row">${u.fee_status==="paid"?`<button onclick="setFee('${u.id}',false,'${u.role}')">غیر ادا کریں</button>`:`<button onclick="setFee('${u.id}',true,'${u.role}')">ادا شدہ کریں</button>`}</div></div>`)}
 };
-renderNav();
+renderNav();syncUser();
 </script>
 </body>
 </html>
