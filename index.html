@@ -275,16 +275,32 @@ const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>
 
 async function loadProf(){
   prof=null;if(!me)return;
-  let{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
+  const {data,error}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
+  if(error){
+    say("پروفائل لوڈ کرنے میں خرابی: "+error.message);
+    return;
+  }
   if(!data){
     const m=me.user_metadata||{};
-    const row={id:me.id,full_name:m.full_name||"",gender:m.gender==="female"?"female":"male",role:m.role==="teacher"?"teacher":"learner",fee_status:"unpaid"};
+    const row={
+      id:me.id,
+      full_name:m.full_name||"",
+      gender:m.gender==="female"?"female":"male",
+      role:m.role==="teacher"?"teacher":"learner",
+      fee_status:"unpaid"
+    };
     const res=await SB.from("profiles").upsert(row).select("*").maybeSingle();
+    if(res.error){
+      say("پروفائل بنانے میں خرابی: "+res.error.message);
+      return;
+    }
     data=res.data||row;
   }
-  if(data&&!data.fee_status)data.fee_status="unpaid";
+  data.role=String(data.role||"learner").trim().toLowerCase();
+  if(!data.fee_status)data.fee_status="unpaid";
   prof=data;
 }
+
 function renderNav(){
   const t=[["practice","🎤 مشق"]];
   if(!me)t.push(["auth","👤 لاگ ان"]);
