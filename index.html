@@ -36,13 +36,17 @@ button{cursor:pointer}
 .ar span.bad{background:#e11d48;border:2px solid #fff}
 .tr{font-size:12px;color:#a7f3d0;margin-top:2px}
 .vb{border-color:#10b981;background:#02281d}
+#nav{gap:6px}#nav button.on{background:#fbbf24;color:#022c22;font-weight:700}
+#app input:not([type=checkbox]):not([type=radio]),#app textarea,#app select{width:100%;margin:4px 0;padding:8px;border-radius:10px;border:1px solid #059669;background:#022c22;color:#fff;font-family:inherit}
+#app h2{margin:0 0 6px;font-size:17px;color:#fcd34d}#app label{display:block;font-size:13px;margin:4px 0}
 .vx{outline:2px solid #f43f5e}
 .hifz .ar span:not(.ok):not(.bad){color:transparent;background:#0b3b2e}
 </style>
 </head>
 <body>
 <div class="w">
-
+<div class="p row" id="nav"></div>
+<div id="practice">
 <div class="p row" style="justify-content:space-between">
   <div><h1>ڈیجیٹل قرآن ساتھی</h1><small>تلاوت درست کرنے میں آپ کا اے آئی ساتھی</small></div>
   <div class="row">
@@ -75,6 +79,8 @@ button{cursor:pointer}
 
 <div id="card" hidden></div>
 <div id="verses"></div>
+</div>
+<div id="app" hidden></div>
 
 </div>
 
@@ -253,6 +259,126 @@ function install(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}}
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$("ioshint").hidden=false;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB=supabase.createClient("https://brtijnvkvsxiavceccks.supabase.co","sb_publishable_l6AVf5lMYFfRrxxrGnX7Qw_zXJZzsl8");
+let me=null,prof=null,tab="practice",TP={},TL=[];
+const A=$("app"),say=t=>alert(t);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RS={learner:"طالب علم",teacher:"استاد",admin:"ایڈمن"};
+const ST={pending:"ایڈمن کی منظوری کا انتظار",admin_approved:"استاد کے جواب کا انتظار",admin_rejected:"ایڈمن نے منظور نہیں کی",accepted:"قبول ہو گئی ✅",rejected:"استاد نے معذرت کی"};
+const VS={not_submitted:"ابھی جمع نہیں کی",pending:"ویریفکیشن کا انتظار",verified:"ویریفائی شدہ ✅",rejected:"مسترد"};
+const FS={unpaid:"ادا نہیں ہوئی",pending:"جانچ میں",paid:"ادا شدہ ✅"};
+const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>'};
+
+async function loadProf(){prof=null;if(!me)return;const{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();prof=data}
+function renderNav(){
+  const t=[["practice","🎤 مشق"]];
+  if(!me)t.push(["auth","👤 سائن اپ / لاگ ان"]);
+  else{
+    if(prof&&prof.role==="learner")t.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
+    if(prof&&prof.role==="teacher")t.push(["tprofile","📝 پروفائل"],["treq","📨 ریکویسٹس"]);
+    if(prof&&prof.role==="admin")t.push(["admin","🛡 ایڈمن"]);
+    t.push(["account","👤 کھاتہ"])}
+  $("nav").innerHTML=t.map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}
+function go(k){
+  if(!me&&k!=="practice")k="auth";
+  if(k!=="practice"&&listening)halt();
+  tab=k;$("practice").hidden=k!=="practice";A.hidden=k==="practice";renderNav();
+  if(k!=="practice")(V[k]||V.account)()}
+SB.auth.onAuthStateChange((ev,ss)=>{me=ss?ss.user:null;
+  setTimeout(async()=>{await loadProf();
+    if(me&&tab==="auth")tab=prof&&prof.role==="admin"?"admin":prof&&prof.role==="teacher"?"tprofile":"teachers";
+    if(!me&&tab!=="practice")tab="auth";go(tab)},0)});
+
+async function sendLink(){
+  const email=$("em").value.trim();if(!email)return say("ای میل لکھیں");
+  const role=document.querySelector('input[name=role]:checked').value;
+  const{error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,data:{role,full_name:$("fn").value.trim(),gender:$("gn").value}}});
+  say(error?"خرابی: "+error.message:"ای میل بھیج دی گئی۔ ان باکس (اور Spam) میں لنک پر ٹیپ کریں۔")}
+async function verifyCode(){const{error}=await SB.auth.verifyOtp({email:$("em").value.trim(),token:$("cd").value.trim(),type:"email"});if(error)say("خرابی: "+error.message)}
+async function saveAcc(){
+  const{error}=await SB.from("profiles").update({full_name:$("a1").value,gender:$("a2").value,phone:$("a3").value,city:$("a4").value,country:$("a5").value}).eq("id",me.id);
+  await loadProf();say(error?"خرابی: "+error.message:"محفوظ ہو گیا۔")}
+
+async function reqT(id){const m=prompt("استاد کے لیے مختصر پیغام (کون سی سورت، کون سا وقت):");if(m===null)return;
+  const{error}=await SB.from("requests").insert({learner_id:me.id,teacher_id:id,message:m});
+  say(error?"خرابی: "+error.message:"ریکویسٹ بھیج دی گئی۔ ایڈمن کی منظوری کے بعد استاد تک پہنچے گی۔")}
+async function repT(id){const m=prompt("رپورٹ کی وجہ لکھیں:");if(!m)return;
+  const{error}=await SB.from("reports").insert({reporter_id:me.id,reported_id:id,reason:m});say(error?"خرابی: "+error.message:"رپورٹ ایڈمن کو بھیج دی گئی۔")}
+function drawT(){const f=$("tf").value,L=TL.filter(t=>f==="all"||t.gender===f);
+  $("tl").innerHTML=L.length?L.map(t=>`<div class="p"><b>${esc(t.full_name)}</b> <small>${esc(t.city)} ${t.wifaq_registered?"· وفاق رجسٹرڈ ✅":""}</small><div class="tr">${esc(t.education)}</div><div>${esc(t.bio)}</div><div class="row"><button onclick="reqT('${t.id}')">ریکویسٹ بھیجیں</button><button onclick="repT('${t.id}')">رپورٹ</button></div></div>`).join(""):'<div class="p">ابھی کوئی ویریفائی شدہ استاد نہیں۔</div>'}
+
+async function saveT(submit){
+  let path=TP.sanad_path;const f=$("t5").files[0];
+  if(f){const ext=(f.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").toLowerCase();path=`${me.id}/${Date.now()}.${ext}`;
+    const{error}=await SB.storage.from("sanad").upload(path,f);if(error)return say("اپلوڈ خرابی: "+error.message)}
+  const row={user_id:me.id,bio:$("t1").value,education:$("t2").value,experience:$("t3").value,wifaq_registered:$("t4").checked,sanad_path:path};
+  if(submit){if(!row.education||!path)return say("تعلیم لکھیں اور سند اپلوڈ کریں۔");row.verification_status="pending"}
+  const{error}=await SB.from("teacher_profiles").upsert(row);
+  say(error?"خرابی: "+error.message:submit?"ویریفکیشن کے لیے بھیج دی گئی۔":"محفوظ ہو گیا۔");V.tprofile()}
+async function ansReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(error)say(error.message);V.treq()}
+
+async function verT(id,ok){const n=ok?null:prompt("مسترد کرنے کی وجہ:");if(!ok&&n===null)return;
+  const{error}=await SB.from("teacher_profiles").update({verification_status:ok?"verified":"rejected",admin_note:n}).eq("user_id",id);if(error)say(error.message);V.admin()}
+async function seeSanad(p){const{data,error}=await SB.storage.from("sanad").createSignedUrl(p,300);if(error)return say(error.message);window.open(data.signedUrl,"_blank")}
+async function admReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"admin_approved":"admin_rejected"}).eq("id",id);if(error)say(error.message);V.admin()}
+async function repClose(id){await SB.from("reports").update({status:"closed"}).eq("id",id);V.admin()}
+async function setFee(id,paid,role){const{error}=await SB.from("profiles").update({fee_status:paid?"paid":"unpaid",plan:paid&&role==="teacher"?"premium":"free"}).eq("id",id);if(error)say(error.message);V.admin()}
+
+const V={
+  auth(){A.innerHTML=`<div class="p"><h2>سائن اپ / لاگ ان</h2>
+  <label><input type="radio" name="role" value="learner" checked> قرآن سیکھنا چاہتا/چاہتی ہوں</label>
+  <label><input type="radio" name="role" value="teacher"> قرآن پڑھانا چاہتا/چاہتی ہوں</label>
+  <input id="fn" placeholder="پورا نام (نئے صارف کے لیے)">
+  <select id="gn"><option value="male">مرد</option><option value="female">خاتون</option></select>
+  <input id="em" type="email" dir="ltr" placeholder="Email">
+  <button onclick="sendLink()">ای میل پر لنک بھیجیں</button>
+  <div class="tr">پہلے سے اکاؤنٹ ہو تو صرف ای میل لکھیں۔ ای میل میں آیا لنک اسی فون کے براؤزر میں کھولیں۔</div>
+  <hr><input id="cd" dir="ltr" placeholder="کوڈ (اگر ای میل میں کوڈ آیا ہو)"><button onclick="verifyCode()">تصدیق</button></div>`},
+  account(){const p=prof;
+    if(!p){A.innerHTML=`<div class="p">پروفائل نہیں ملی۔ لاگ آؤٹ کر کے دوبارہ سائن اپ کریں۔<br><button onclick="SB.auth.signOut()">لاگ آؤٹ</button></div>`;return}
+    A.innerHTML=`<div class="p"><h2>میرا کھاتہ</h2><small>${esc(me.email)} · ${RS[p.role]}</small>
+    <input id="a1" placeholder="نام" value="${esc(p.full_name)}">
+    <select id="a2"><option value="male" ${p.gender==="male"?"selected":""}>مرد</option><option value="female" ${p.gender==="female"?"selected":""}>خاتون</option></select>
+    <input id="a3" dir="ltr" placeholder="فون / واٹس ایپ" value="${esc(p.phone)}"><input id="a4" placeholder="شہر" value="${esc(p.city)}"><input id="a5" placeholder="ملک" value="${esc(p.country)}">
+    <button onclick="saveAcc()">محفوظ کریں</button>
+    <p>رجسٹریشن فیس: <b>${FS[p.fee_status]}</b></p><button onclick="SB.auth.signOut()">لاگ آؤٹ</button></div>`},
+  async teachers(){wait();const{data}=await SB.from("public_teachers").select("*");TL=data||[];
+    A.innerHTML=`<div class="p"><select id="tf" onchange="drawT()"><option value="all">سب اساتذہ</option><option value="female" ${prof&&prof.gender==="female"?"selected":""}>خواتین اساتذہ</option><option value="male">مرد اساتذہ</option></select></div><div id="tl"></div>`;drawT()},
+  async myreq(){wait();
+    const{data:R}=await SB.from("requests").select("*").eq("learner_id",me.id).order("created_at",{ascending:false});
+    const{data:T}=await SB.from("public_teachers").select("id,full_name");
+    const{data:P}=await SB.from("profiles").select("id,full_name,phone").in("id",(R||[]).filter(r=>r.status==="accepted").map(r=>r.teacher_id));
+    const nm={},ph={};(T||[]).forEach(t=>nm[t.id]=t.full_name);(P||[]).forEach(p=>{nm[p.id]=p.full_name;ph[p.id]=p.phone});
+    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(nm[r.teacher_id]||"استاد")}</b><div>${ST[r.status]}</div><div class="tr">${esc(r.message)}</div>${r.status==="accepted"?`<div>📞 ${esc(ph[r.teacher_id]||"فون نہیں دیا")}</div>`:""}</div>`).join(""):'<div class="p">ابھی کوئی ریکویسٹ نہیں۔</div>'},
+  async tprofile(){wait();const{data}=await SB.from("teacher_profiles").select("*").eq("user_id",me.id).maybeSingle();TP=data||{};
+    A.innerHTML=`<div class="p"><h2>استاد کی پروفائل</h2><p>حالت: <b>${VS[TP.verification_status||"not_submitted"]}</b></p>${TP.admin_note?`<p class="tr">ایڈمن کا نوٹ: ${esc(TP.admin_note)}</p>`:""}
+    <textarea id="t1" rows="3" placeholder="اپنے بارے میں">${esc(TP.bio)}</textarea>
+    <input id="t2" placeholder="تعلیم / ڈگری" value="${esc(TP.education)}"><input id="t3" placeholder="تجربہ" value="${esc(TP.experience)}">
+    <label><input type="checkbox" id="t4" ${TP.wifaq_registered?"checked":""}> وفاق المدارس سے رجسٹرڈ / سند موجود ہے</label>
+    <p>سند کی تصویر یا PDF: ${TP.sanad_path?"✅ اپلوڈ ہو چکی":"ابھی نہیں"}</p><input type="file" id="t5" accept="image/*,application/pdf">
+    <div class="row"><button onclick="saveT(false)">محفوظ کریں</button><button onclick="saveT(true)">ویریفکیشن کے لیے بھیجیں</button></div></div>`},
+  async treq(){wait();
+    const{data:R}=await SB.from("requests").select("*,l:profiles!learner_id(full_name,phone,city)").eq("teacher_id",me.id).order("created_at",{ascending:false});
+    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(r.l?r.l.full_name:"طالب علم")}</b> <small>${esc(r.l?r.l.city:"")}</small><div class="tr">${esc(r.message)}</div><div>${ST[r.status]}</div>
+      ${r.status==="accepted"&&r.l?`<div>📞 ${esc(r.l.phone)}</div>`:""}
+      ${r.status==="admin_approved"?`<div class="row"><button onclick="ansReq(${r.id},true)">قبول</button><button onclick="ansReq(${r.id},false)">معذرت</button></div>`:""}</div>`).join(""):'<div class="p">ابھی کوئی ریکویسٹ نہیں۔ (ریکویسٹ ایڈمن کی منظوری کے بعد یہاں آتی ہے۔)</div>'},
+  async admin(){wait();
+    const[a,b,c,d]=await Promise.all([
+      SB.from("teacher_profiles").select("*,p:profiles!user_id(full_name,phone,city,gender)").eq("verification_status","pending"),
+      SB.from("requests").select("*,l:profiles!learner_id(full_name),t:profiles!teacher_id(full_name)").eq("status","pending"),
+      SB.from("reports").select("*,r:profiles!reporter_id(full_name),x:profiles!reported_id(full_name)").eq("status","open"),
+      SB.from("profiles").select("id,full_name,role,fee_status,phone,city").neq("role","admin").order("created_at",{ascending:false}).limit(50)]);
+    const sec=(t,L,f)=>`<div class="p"><h2>${t} (${(L||[]).length})</h2>${(L||[]).length?L.map(f).join(""):"<small>کچھ نہیں</small>"}</div>`;
+    A.innerHTML=
+      sec("ویریفکیشن کے منتظر اساتذہ",a.data,t=>`<div class="p"><b>${esc(t.p&&t.p.full_name)}</b> <small>${esc(t.p&&t.p.city)} · ${esc(t.p&&t.p.phone)}</small><div>${esc(t.education)}</div><div class="tr">${esc(t.experience)} ${t.wifaq_registered?"· وفاق ✅":""}</div><div class="row"><button onclick="seeSanad('${t.sanad_path}')">سند دیکھیں</button><button onclick="verT('${t.user_id}',true)">ویریفائی</button><button onclick="verT('${t.user_id}',false)">مسترد</button></div></div>`)+
+      sec("ریکویسٹس کی منظوری",b.data,r=>`<div class="p">${esc(r.l&&r.l.full_name)} ← ${esc(r.t&&r.t.full_name)}<div class="tr">${esc(r.message)}</div><div class="row"><button onclick="admReq(${r.id},true)">منظور</button><button onclick="admReq(${r.id},false)">نامنظور</button></div></div>`)+
+      sec("رپورٹس",c.data,r=>`<div class="p">${esc(r.r&&r.r.full_name)} نے ${esc(r.x&&r.x.full_name)} کی رپورٹ کی:<div class="tr">${esc(r.reason)}</div><button onclick="repClose(${r.id})">بند کریں</button></div>`)+
+      sec("صارفین اور فیس",d.data,u=>`<div class="p">${esc(u.full_name)} <small>${RS[u.role]} · ${esc(u.phone)} · فیس: ${FS[u.fee_status]}</small><div class="row">${u.fee_status==="paid"?`<button onclick="setFee('${u.id}',false,'${u.role}')">غیر ادا کریں</button>`:`<button onclick="setFee('${u.id}',true,'${u.role}')">ادا شدہ کریں</button>`}</div></div>`)}
+};
+renderNav();
 </script>
 </body>
 </html>
