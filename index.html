@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#064e3b">
+<link rel="icon" href="icon-192.png">
 <title>القرآن الذکی - لائیو اے آئی حافظ استاد</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +37,7 @@ button{cursor:pointer}
 .tr{font-size:12px;color:#a7f3d0;margin-top:2px}
 .vb{border-color:#10b981;background:#02281d}
 .vx{outline:2px solid #f43f5e}
+.hifz .ar span:not(.ok):not(.bad){color:transparent;background:#0b3b2e}
 </style>
 </head>
 <body>
@@ -48,6 +52,8 @@ button{cursor:pointer}
       <option value="0.65" selected>درمیانی</option>
       <option value="0.8">سخت</option>
     </select>
+    <select id="mode"><option value="w">تصحیح: صرف لفظ</option><option value="a">تصحیح: پوری آیت</option></select>
+    <select id="rate" onchange="setRate(+this.value)"><option value="0.75">آواز: آہستہ</option><option value="1" selected>آواز: عام</option><option value="1.25">آواز: تیز</option></select>
   </div>
 </div>
 
@@ -61,7 +67,10 @@ button{cursor:pointer}
     <button id="stopb" onclick="manualStop()">✋ ٹوکیں</button>
     <button onclick="restart()">↺ شروع سے</button>
     <label style="font-size:12px;color:#a7f3d0"><input type="checkbox" id="pre" checked onchange="pick(cur.n)"> اعوذ و بسملہ شامل</label>
+    <label style="font-size:12px;color:#a7f3d0"><input type="checkbox" onchange="document.body.classList.toggle('hifz',this.checked)"> حفظ موڈ</label>
+    <button id="inst" hidden onclick="install()">📲 ایپ انسٹال کریں</button>
   </div>
+  <div id="ioshint" hidden class="tr">آئی فون: Safari میں Share دبا کر "Add to Home Screen" چنیں۔</div>
 </div>
 
 <div id="card" hidden></div>
@@ -93,7 +102,7 @@ minshawi:["شیخ منشاوی (مرتل)","Minshawy_Murattal_128kbps",1],
 mishary:["شیخ مشاری العفاسی","Alafasy_128kbps",0],
 hudhaify:["شیخ علی الحذیفی","Hudhaify_128kbps",0],
 basit:["قاری عبد الباسط","Abdul_Basit_Murattal_192kbps",0]};
-const EMB={};EMB0.forEach(x=>EMB[x.n]=x);let cur=EMB[112];
+const EMB={};EMB0.forEach(x=>EMB[x.n]=x);let cur=EMB[112],RATE=1;const setRate=r=>{RATE=r;audio.playbackRate=r};
 let started=false,wd=null,R_="maher",THR=.65,W=[],pos=0,listening=false,busy=false,rec=null,errKey="",errCnt=0;
 const $=i=>document.getElementById(i);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -145,12 +154,19 @@ function speak(t,cb,lang){let d=false;const f=()=>{if(!d){d=true;cb&&cb()}};
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang||"ur-PK";u.rate=.95;
   const v=speechSynthesis.getVoices().find(x=>/^(ur|ar|hi)/.test(x.lang));if(v)u.voice=v;
   u.onend=f;u.onerror=f;speechSynthesis.speak(u);setTimeout(f,9000)}
+function playWord(ay,wi,cb,fb){
+  let d=false;const f=g=>()=>{if(!d){d=true;g&&g()}};
+  audio.pause();const p=n=>String(n).padStart(3,"0");
+  audio.src=`https://audio.qurancdn.com/wbw/${p(cur.n)}_${p(ay)}_${p(wi)}.mp3`;
+  audio.defaultPlaybackRate=audio.playbackRate=RATE;
+  audio.onended=f(cb);audio.onerror=f(fb);audio.play().catch(f(fb))}
 function playAyah(v,cb){
   audio.pause();const p=n=>String(n).padStart(3,"0");
   const o=off();
   if(v===0&&o){speak(TA,()=>cb&&cb(),"ar-SA");return}
   audio.src=v<o?`https://everyayah.com/data/${RC[R_][1]}/001001.mp3`:`https://everyayah.com/data/${RC[R_][1]}/${p(cur.n)}${p(v-o+1)}.mp3`;
   document.querySelectorAll(".v").forEach(e=>e.classList.remove("vb"));$("v"+v).classList.add("vb");
+  audio.defaultPlaybackRate=audio.playbackRate=RATE;
   audio.onended=()=>{$("v"+v).classList.remove("vb");cb&&cb()};
   audio.onerror=()=>{msg("آڈیو نہیں چلی: انٹرنیٹ چیک کریں، یا کسی اور قاری کو چن کر دیکھیں۔");cb&&cb()};
   audio.play().catch(()=>cb&&cb())}
@@ -209,8 +225,14 @@ function onError(er){
   const t=v<off()?"رکیں! پہلے اعوذ باللہ اور بسم اللہ صحیح پڑھیں۔ میری آواز سنیں۔":skip?`رکیں! آپ نے لفظ ${w.t} چھوڑ دیا ہے۔ میری آواز سنیں۔`:`رکیں! آپ نے لفظ ${w.t} غلط پڑھا ہے۔ میری آواز سنیں، اس طرح پڑھنا ہے۔`;
   msg("✋ رکیں!");
   card(`<b>${skip?"لفظ چھوٹ گیا":"غلط ادائیگی"}:</b> ${w.t}<br>آپ کی آواز سے سنا گیا: <span dir="rtl">${er.heard}</span><br>اب استاد کی تلاوت سنیں، پھر ${lab(v)} دوبارہ پڑھیں۔`);
+  if($("mode").value==="w"&&v>=off()){
+    const wi=er.idx-vstart(v)+1,ay=v-off()+1,back=Math.max(vstart(v),er.idx-1);
+    const fb=()=>playAyah(v,()=>again(v,back));
+    card(`<b>${skip?"لفظ چھوٹ گیا":"غلط ادائیگی"}:</b> ${w.t}<br>آپ سے سنا گیا: <span dir="rtl">${er.heard}</span><br>لفظ غور سے سنیں، پھر "${W[back].t}" سے دوبارہ پڑھیں۔`);
+    speak(`رکیں! لفظ ${w.t} ${skip?"چھوٹ گیا":"غلط ہے"}۔ میری آواز سنیں۔`,()=>playWord(ay,wi,()=>setTimeout(()=>playWord(ay,wi,()=>again(v,back),fb),500),fb));
+    return}
   speak(t,()=>playAyah(v,()=>again(v)))}
-function again(v){pos=vstart(v);paint();busy=false;card(`${lab(v)} دوبارہ پڑھیں…`,"info");if(listening){msg("اب آپ دہرائیں…");launch()}}
+function again(v,from){pos=from===undefined?vstart(v):from;paint();busy=false;card(`${lab(v)} دوبارہ پڑھیں…`,"info");if(listening){msg("اب آپ دہرائیں…");launch()}}
 
 function manualStop(){
   if(!listening||busy)return;
@@ -224,6 +246,12 @@ function done(){busy=true;listening=false;rec.onend=null;try{rec.abort()}catch(e
   card("ماشاءاللہ! پوری سورت درست پڑھی گئی۔","ok");msg("ماشاءاللہ! بہت خوب 🌙");
   speak("ماشاءاللہ! آپ نے پوری سورت درست پڑھی۔")}
 
+let dp=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").hidden=false});
+window.addEventListener("appinstalled",()=>{$("inst").hidden=true});
+function install(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}}
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$("ioshint").hidden=false;
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();
 </script>
 </body>
