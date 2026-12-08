@@ -41,6 +41,7 @@ button{cursor:pointer}
 #app h2{margin:0 0 6px;font-size:17px;color:#fcd34d}#app label{display:block;font-size:13px;margin:4px 0}
 .vx{outline:2px solid #f43f5e}
 .hifz .ar span:not(.ok):not(.bad){color:transparent;background:#0b3b2e}
+.link-btn{background:transparent;border:none;color:#fcd34d;text-decoration:underline;padding:4px 2px;font-size:13px}
 </style>
 </head>
 <body>
@@ -263,7 +264,7 @@ init();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB=supabase.createClient("https://brtijnvkvsxiavceccks.supabase.co","sb_publishable_l6AVf5lMYFfRrxxrGnX7Qw_zXJZzsl8");
-let me=null,prof=null,tab="practice",TP={},TL=[];
+let me=null,prof=null,tab="practice",TP={},TL=[],authMode="login";
 const A=$("app"),say=t=>alert(t);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RS={learner:"طالب علم",teacher:"استاد",admin:"ایڈمن"};
@@ -277,15 +278,16 @@ async function loadProf(){
   let{data}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
   if(!data){
     const m=me.user_metadata||{};
-    const row={id:me.id,full_name:m.full_name||"",gender:m.gender==="female"?"female":"male",role:m.role==="teacher"?"teacher":"learner"};
+    const row={id:me.id,full_name:m.full_name||"",gender:m.gender==="female"?"female":"male",role:m.role==="teacher"?"teacher":"learner",fee_status:"unpaid"};
     const res=await SB.from("profiles").upsert(row).select("*").maybeSingle();
     data=res.data||row;
   }
+  if(data&&!data.fee_status)data.fee_status="unpaid";
   prof=data;
 }
 function renderNav(){
   const t=[["practice","🎤 مشق"]];
-  if(!me)t.push(["auth","👤 سائن اپ / لاگ ان"]);
+  if(!me)t.push(["auth","👤 لاگ ان"]);
   else{
     if(prof&&prof.role==="learner")t.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
     if(prof&&prof.role==="teacher")t.push(["tprofile","📝 پروفائل"],["treq","📨 ریکویسٹس"]);
@@ -293,7 +295,7 @@ function renderNav(){
     t.push(["account","👤 کھاتہ"])}
   $("nav").innerHTML=t.map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}
 function go(k){
-  if(!me&&k!=="practice")k="auth";
+  if(!me&&k!=="practice"){k="auth";authMode="login";}
   if(k!=="practice"&&listening)halt();
   tab=k;$("practice").hidden=k!=="practice";A.hidden=k==="practice";renderNav();
   if(k!=="practice")(Views[k]||Views.account)()}
@@ -306,17 +308,29 @@ async function syncUser(ss){
       tab=prof&&prof.role==="admin"?"admin":prof&&prof.role==="teacher"?"tprofile":"teachers";
     }
     if(location.hash||location.search.includes("code="))history.replaceState(null,"",location.pathname);
-  }else if(tab!=="practice"){tab="auth"}
+  }else if(tab!=="practice"){tab="auth";authMode="login"}
   go(tab);
 }
 SB.auth.onAuthStateChange((ev,ss)=>{setTimeout(()=>syncUser(ss),0)});
 
+function switchAuth(mode){authMode=mode;Views.auth()}
+
 async function sendLink(){
   const email=$("em").value.trim();if(!email)return say("ای میل لکھیں");
-  const role=document.querySelector('input[name=role]:checked').value;
-  const{error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,data:{role,full_name:$("fn").value.trim(),gender:$("gn").value}}});
+  const opts={emailRedirectTo:location.origin+location.pathname};
+  if(authMode==="signup"){
+    const role=document.querySelector('input[name=role]:checked').value;
+    opts.data={role,full_name:$("fn").value.trim(),gender:$("gn").value};
+  }
+  const{error}=await SB.auth.signInWithOtp({email,options:opts});
   say(error?"خرابی: "+error.message:"ای میل بھیج دی گئی۔ ان باکس (اور Spam) میں لنک پر ٹیپ کریں۔")}
-async function verifyCode(){const{error}=await SB.auth.verifyOtp({email:$("em").value.trim(),token:$("cd").value.trim(),type:"email"});if(error)say("خرابی: "+error.message)}
+async function verifyCode(){
+  const email=$("em").value.trim();
+  const token=$("cd").value.trim();
+  if(!email)return say("پہلے ای میل لکھیں");
+  if(!token)return say("ای میل میں آیا کوڈ لکھیں");
+  const{error}=await SB.auth.verifyOtp({email,token,type:"email"});
+  if(error)say("خرابی: "+error.message)}
 async function saveAcc(){
   const{error}=await SB.from("profiles").update({full_name:$("a1").value,gender:$("a2").value,phone:$("a3").value,city:$("a4").value,country:$("a5").value}).eq("id",me.id);
   await loadProf();say(error?"خرابی: "+error.message:"محفوظ ہو گیا۔")}
@@ -347,15 +361,24 @@ async function repClose(id){await SB.from("reports").update({status:"closed"}).e
 async function setFee(id,paid,role){const{error}=await SB.from("profiles").update({fee_status:paid?"paid":"unpaid",plan:paid&&role==="teacher"?"premium":"free"}).eq("id",id);if(error)say(error.message);Views.admin()}
 
 const Views={
-  auth(){A.innerHTML=`<div class="p"><h2>سائن اپ / لاگ ان</h2>
-  <label><input type="radio" name="role" value="learner" checked> قرآن سیکھنا چاہتا/چاہتی ہوں</label>
-  <label><input type="radio" name="role" value="teacher"> قرآن پڑھانا چاہتا/چاہتی ہوں</label>
-  <input id="fn" placeholder="پورا نام (نئے صارف کے لیے)">
-  <select id="gn"><option value="male">مرد</option><option value="female">خاتون</option></select>
-  <input id="em" type="email" dir="ltr" placeholder="Email">
-  <button onclick="sendLink()">ای میل پر لنک بھیجیں</button>
-  <div class="tr">پہلے سے اکاؤنٹ ہو تو صرف ای میل لکھیں۔ ای میل میں آیا لنک اسی فون کے براؤزر میں کھولیں۔</div>
-  <hr><input id="cd" dir="ltr" placeholder="کوڈ (اگر ای میل میں کوڈ آیا ہو)"><button onclick="verifyCode()">تصدیق</button></div>`},
+  auth(){
+    const isSignup=authMode==="signup";
+    A.innerHTML=`<div class="p"><h2>${isSignup?"نیا اکاؤنٹ بنائیں (سائن اپ)":"لاگ ان"}</h2>
+    ${isSignup?`
+      <label><input type="radio" name="role" value="learner" checked> قرآن سیکھنا چاہتا/چاہتی ہوں</label>
+      <label><input type="radio" name="role" value="teacher"> قرآن پڑھانا چاہتا/چاہتی ہوں</label>
+      <input id="fn" placeholder="پورا نام">
+      <select id="gn"><option value="male">مرد</option><option value="female">خاتون</option></select>
+    `:""}
+    <input id="em" type="email" dir="ltr" placeholder="Email">
+    <button onclick="sendLink()">${isSignup?"سائن اپ لنک بھیجیں":"لاگ ان لنک بھیجیں"}</button>
+    <div class="tr">${isSignup?"ای میل میں آیا لنک اسی فون کے براؤزر میں کھولیں۔":"پہلے سے اکاؤنٹ موجود ہے تو صرف اپنی ای میل لکھیں۔ لنک اسی براؤزر میں کھولیں۔"}</div>
+    <hr><input id="cd" dir="ltr" placeholder="کوڈ (اگر ای میل میں کوڈ آیا ہو)"><button onclick="verifyCode()">تصدیق</button>
+    <div style="margin-top:8px">
+      ${isSignup
+        ?'<button class="link-btn" onclick="switchAuth(\'login\')">پہلے سے اکاؤنٹ ہے؟ لاگ ان کریں</button>'
+        :'<button class="link-btn" onclick="switchAuth(\'signup\')">نیا اکاؤنٹ بنانا ہے؟ سائن اپ کریں</button>'}
+    </div></div>`},
   account(){const p=prof;
     if(!p){A.innerHTML=`<div class="p">پروفائل نہیں ملی۔ لاگ آؤٹ کر کے دوبارہ سائن اپ کریں۔<br><button onclick="SB.auth.signOut()">لاگ آؤٹ</button></div>`;return}
     A.innerHTML=`<div class="p"><h2>میرا کھاتہ</h2><small>${esc(me.email)} · ${RS[p.role]}</small>
@@ -363,7 +386,7 @@ const Views={
     <select id="a2"><option value="male" ${p.gender==="male"?"selected":""}>مرد</option><option value="female" ${p.gender==="female"?"selected":""}>خاتون</option></select>
     <input id="a3" dir="ltr" placeholder="فون / واٹس ایپ" value="${esc(p.phone)}"><input id="a4" placeholder="شہر" value="${esc(p.city)}"><input id="a5" placeholder="ملک" value="${esc(p.country)}">
     <button onclick="saveAcc()">محفوظ کریں</button>
-    <p>رجسٹریشن فیس: <b>${FS[p.fee_status]}</b></p><button onclick="SB.auth.signOut()">لاگ آؤٹ</button></div>`},
+    <p>رجسٹریشن فیس: <b>${FS[p.fee_status||"unpaid"]}</b></p><button onclick="SB.auth.signOut()">لاگ آؤٹ</button></div>`},
   async teachers(){wait();const{data}=await SB.from("public_teachers").select("*");TL=data||[];
     A.innerHTML=`<div class="p"><select id="tf" onchange="drawT()"><option value="all">سب اساتذہ</option><option value="female" ${prof&&prof.gender==="female"?"selected":""}>خواتین اساتذہ</option><option value="male">مرد اساتذہ</option></select></div><div id="tl"></div>`;drawT()},
   async myreq(){wait();
@@ -395,7 +418,7 @@ const Views={
       sec("ویریفکیشن کے منتظر اساتذہ",a.data,t=>`<div class="p"><b>${esc(t.p&&t.p.full_name)}</b> <small>${esc(t.p&&t.p.city)} · ${esc(t.p&&t.p.phone)}</small><div>${esc(t.education)}</div><div class="tr">${esc(t.experience)} ${t.wifaq_registered?"· وفاق ✅":""}</div><div class="row"><button onclick="seeSanad('${t.sanad_path}')">سند دیکھیں</button><button onclick="verT('${t.user_id}',true)">ویریفائی</button><button onclick="verT('${t.user_id}',false)">مسترد</button></div></div>`)+
       sec("ریکویسٹس کی منظوری",b.data,r=>`<div class="p">${esc(r.l&&r.l.full_name)} ← ${esc(r.t&&r.t.full_name)}<div class="tr">${esc(r.message)}</div><div class="row"><button onclick="admReq(${r.id},true)">منظور</button><button onclick="admReq(${r.id},false)">نامنظور</button></div></div>`)+
       sec("رپورٹس",c.data,r=>`<div class="p">${esc(r.r&&r.r.full_name)} نے ${esc(r.x&&r.x.full_name)} کی رپورٹ کی:<div class="tr">${esc(r.reason)}</div><button onclick="repClose(${r.id})">بند کریں</button></div>`)+
-      sec("صارفین اور فیس",d.data,u=>`<div class="p">${esc(u.full_name)} <small>${RS[u.role]} · ${esc(u.phone)} · فیس: ${FS[u.fee_status]}</small><div class="row">${u.fee_status==="paid"?`<button onclick="setFee('${u.id}',false,'${u.role}')">غیر ادا کریں</button>`:`<button onclick="setFee('${u.id}',true,'${u.role}')">ادا شدہ کریں</button>`}</div></div>`)}
+      sec("صارفین اور فیس",d.data,u=>`<div class="p">${esc(u.full_name)} <small>${RS[u.role]} · ${esc(u.phone)} · فیس: ${FS[u.fee_status||"unpaid"]}</small><div class="row">${u.fee_status==="paid"?`<button onclick="setFee('${u.id}',false,'${u.role}')">غیر ادا کریں</button>`:`<button onclick="setFee('${u.id}',true,'${u.role}')">ادا شدہ کریں</button>`}</div></div>`)}
 };
 renderNav();syncUser();
 </script>
