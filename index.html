@@ -275,7 +275,7 @@ const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>
 
 async function loadProf(){
   prof=null;if(!me)return;
-  const {data,error}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
+  let {data,error}=await SB.from("profiles").select("*").eq("id",me.id).maybeSingle();
   if(error){
     say("پروفائل لوڈ کرنے میں خرابی: "+error.message);
     return;
@@ -371,7 +371,8 @@ async function ansReq(id,ok){const{error}=await SB.from("requests").update({stat
 
 async function verT(id,ok){const n=ok?null:prompt("مسترد کرنے کی وجہ:");if(!ok&&n===null)return;
   const{error}=await SB.from("teacher_profiles").update({verification_status:ok?"verified":"rejected",admin_note:n}).eq("user_id",id);if(error)say(error.message);Views.admin()}
-async function seeSanad(p){const{data,error}=await SB.storage.from("sanad").createSignedUrl(p,300);if(error)return say(error.message);window.open(data.signedUrl,"_blank")}
+const SAN={};
+async function seeSanad(u){const p=SAN[u];if(!p)return say("سند نہیں ملی");const{data,error}=await SB.storage.from("sanad").createSignedUrl(p,300);if(error)return say(error.message);window.open(data.signedUrl,"_blank")}
 async function admReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"admin_approved":"admin_rejected"}).eq("id",id);if(error)say(error.message);Views.admin()}
 async function repClose(id){await SB.from("reports").update({status:"closed"}).eq("id",id);Views.admin()}
 async function setFee(id,paid,role){const{error}=await SB.from("profiles").update({fee_status:paid?"paid":"unpaid",plan:paid&&role==="teacher"?"premium":"free"}).eq("id",id);if(error)say(error.message);Views.admin()}
@@ -406,11 +407,9 @@ const Views={
   async teachers(){wait();const{data}=await SB.from("public_teachers").select("*");TL=data||[];
     A.innerHTML=`<div class="p"><select id="tf" onchange="drawT()"><option value="all">سب اساتذہ</option><option value="female" ${prof&&prof.gender==="female"?"selected":""}>خواتین اساتذہ</option><option value="male">مرد اساتذہ</option></select></div><div id="tl"></div>`;drawT()},
   async myreq(){wait();
-    const{data:R}=await SB.from("requests").select("*").eq("learner_id",me.id).order("created_at",{ascending:false});
-    const{data:T}=await SB.from("public_teachers").select("id,full_name");
-    const{data:P}=await SB.from("profiles").select("id,full_name,phone").in("id",(R||[]).filter(r=>r.status==="accepted").map(r=>r.teacher_id));
-    const nm={},ph={};(T||[]).forEach(t=>nm[t.id]=t.full_name);(P||[]).forEach(p=>{nm[p.id]=p.full_name;ph[p.id]=p.phone});
-    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(nm[r.teacher_id]||"استاد")}</b><div>${ST[r.status]}</div><div class="tr">${esc(r.message)}</div>${r.status==="accepted"?`<div>📞 ${esc(ph[r.teacher_id]||"فون نہیں دیا")}</div>`:""}</div>`).join(""):'<div class="p">ابھی کوئی ریکویسٹ نہیں۔</div>'},
+    const{data:R,error}=await SB.from("my_learner_requests").select("*").order("created_at",{ascending:false});
+    if(error)return say("خرابی: "+error.message);
+    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(r.full_name||"استاد")}</b><div>${ST[r.status]}</div><div class="tr">${esc(r.message)}</div>${r.status==="accepted"?`<div>📞 ${esc(r.phone||"فون نہیں دیا")}</div>`:""}</div>`).join(""):'<div class="p">ابھی کوئی ریکویسٹ نہیں۔</div>'},
   async tprofile(){wait();const{data}=await SB.from("teacher_profiles").select("*").eq("user_id",me.id).maybeSingle();TP=data||{};
     A.innerHTML=`<div class="p"><h2>استاد کی پروفائل</h2><p>حالت: <b>${VS[TP.verification_status||"not_submitted"]}</b></p>${TP.admin_note?`<p class="tr">ایڈمن کا نوٹ: ${esc(TP.admin_note)}</p>`:""}
     <textarea id="t1" rows="3" placeholder="اپنے بارے میں">${esc(TP.bio)}</textarea>
@@ -419,9 +418,10 @@ const Views={
     <p>سند کی تصویر یا PDF: ${TP.sanad_path?"✅ اپلوڈ ہو چکی":"ابھی نہیں"}</p><input type="file" id="t5" accept="image/*,application/pdf">
     <div class="row"><button onclick="saveT(false)">محفوظ کریں</button><button onclick="saveT(true)">ویریفکیشن کے لیے بھیجیں</button></div></div>`},
   async treq(){wait();
-    const{data:R}=await SB.from("requests").select("*,l:profiles!learner_id(full_name,phone,city)").eq("teacher_id",me.id).order("created_at",{ascending:false});
-    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(r.l?r.l.full_name:"طالب علم")}</b> <small>${esc(r.l?r.l.city:"")}</small><div class="tr">${esc(r.message)}</div><div>${ST[r.status]}</div>
-      ${r.status==="accepted"&&r.l?`<div>📞 ${esc(r.l.phone)}</div>`:""}
+    const{data:R,error}=await SB.from("my_teacher_requests").select("*").order("created_at",{ascending:false});
+    if(error)return say("خرابی: "+error.message);
+    A.innerHTML=R&&R.length?R.map(r=>`<div class="p"><b>${esc(r.full_name||"طالب علم")}</b> <small>${esc(r.city)}</small><div class="tr">${esc(r.message)}</div><div>${ST[r.status]}</div>
+      ${r.status==="accepted"?`<div>📞 ${esc(r.phone||"فون نہیں دیا")}</div>`:""}
       ${r.status==="admin_approved"?`<div class="row"><button onclick="ansReq(${r.id},true)">قبول</button><button onclick="ansReq(${r.id},false)">معذرت</button></div>`:""}</div>`).join(""):'<div class="p">ابھی کوئی ریکویسٹ نہیں۔ (ریکویسٹ ایڈمن کی منظوری کے بعد یہاں آتی ہے۔)</div>'},
   async admin(){wait();
     const[a,b,c,d]=await Promise.all([
@@ -429,9 +429,10 @@ const Views={
       SB.from("requests").select("*,l:profiles!learner_id(full_name),t:profiles!teacher_id(full_name)").eq("status","pending"),
       SB.from("reports").select("*,r:profiles!reporter_id(full_name),x:profiles!reported_id(full_name)").eq("status","open"),
       SB.from("profiles").select("id,full_name,role,fee_status,phone,city").neq("role","admin").order("created_at",{ascending:false}).limit(50)]);
+    (a.data||[]).forEach(t=>{SAN[t.user_id]=t.sanad_path});
     const sec=(t,L,f)=>`<div class="p"><h2>${t} (${(L||[]).length})</h2>${(L||[]).length?L.map(f).join(""):"<small>کچھ نہیں</small>"}</div>`;
     A.innerHTML=
-      sec("ویریفکیشن کے منتظر اساتذہ",a.data,t=>`<div class="p"><b>${esc(t.p&&t.p.full_name)}</b> <small>${esc(t.p&&t.p.city)} · ${esc(t.p&&t.p.phone)}</small><div>${esc(t.education)}</div><div class="tr">${esc(t.experience)} ${t.wifaq_registered?"· وفاق ✅":""}</div><div class="row"><button onclick="seeSanad('${t.sanad_path}')">سند دیکھیں</button><button onclick="verT('${t.user_id}',true)">ویریفائی</button><button onclick="verT('${t.user_id}',false)">مسترد</button></div></div>`)+
+      sec("ویریفکیشن کے منتظر اساتذہ",a.data,t=>`<div class="p"><b>${esc(t.p&&t.p.full_name)}</b> <small>${esc(t.p&&t.p.city)} · ${esc(t.p&&t.p.phone)}</small><div>${esc(t.education)}</div><div class="tr">${esc(t.experience)} ${t.wifaq_registered?"· وفاق ✅":""}</div><div class="row"><button onclick="seeSanad('${t.user_id}')">سند دیکھیں</button><button onclick="verT('${t.user_id}',true)">ویریفائی</button><button onclick="verT('${t.user_id}',false)">مسترد</button></div></div>`)+
       sec("ریکویسٹس کی منظوری",b.data,r=>`<div class="p">${esc(r.l&&r.l.full_name)} ← ${esc(r.t&&r.t.full_name)}<div class="tr">${esc(r.message)}</div><div class="row"><button onclick="admReq(${r.id},true)">منظور</button><button onclick="admReq(${r.id},false)">نامنظور</button></div></div>`)+
       sec("رپورٹس",c.data,r=>`<div class="p">${esc(r.r&&r.r.full_name)} نے ${esc(r.x&&r.x.full_name)} کی رپورٹ کی:<div class="tr">${esc(r.reason)}</div><button onclick="repClose(${r.id})">بند کریں</button></div>`)+
       sec("صارفین اور فیس",d.data,u=>`<div class="p">${esc(u.full_name)} <small>${RS[u.role]} · ${esc(u.phone)} · فیس: ${FS[u.fee_status||"unpaid"]}</small><div class="row">${u.fee_status==="paid"?`<button onclick="setFee('${u.id}',false,'${u.role}')">غیر ادا کریں</button>`:`<button onclick="setFee('${u.id}',true,'${u.role}')">ادا شدہ کریں</button>`}</div></div>`)}
