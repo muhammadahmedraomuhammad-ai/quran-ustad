@@ -41,6 +41,7 @@ button{cursor:pointer}
 #app h2{margin:0 0 6px;font-size:17px;color:#fcd34d}#app label{display:block;font-size:13px;margin:4px 0}
 .vx{outline:2px solid #f43f5e}
 .hifz .ar span:not(.ok):not(.bad){color:transparent;background:#0b3b2e}
+.filebtn{display:block;text-align:center;background:#064e3b;border:1px solid #059669;border-radius:12px;padding:10px;cursor:pointer;color:#fff;font-size:14px}
 .link-btn{background:transparent;border:none;color:#fcd34d;text-decoration:underline;padding:4px 2px;font-size:13px}
 </style>
 </head>
@@ -359,14 +360,27 @@ async function repT(id){const m=prompt("رپورٹ کی وجہ لکھیں:");if(
 function drawT(){const f=$("tf").value,L=TL.filter(t=>f==="all"||t.gender===f);
   $("tl").innerHTML=L.length?L.map(t=>`<div class="p"><b>${esc(t.full_name)}</b> <small>${esc(t.city)} ${t.wifaq_registered?"· وفاق رجسٹرڈ ✅":""}</small><div class="tr">${esc(t.education)}</div><div>${esc(t.bio)}</div><div class="row"><button onclick="reqT('${t.id}')">ریکویسٹ بھیجیں</button><button onclick="repT('${t.id}')">رپورٹ</button></div></div>`).join(""):'<div class="p">ابھی کوئی ویریفائی شدہ استاد نہیں۔</div>'}
 
+async function upSanad(inp){
+  const f=inp.files[0];if(!f)return;
+  if(f.size>5*1024*1024)return say("فائل 5 MB سے چھوٹی ہونی چاہیے۔");
+  const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"}[f.type];
+  if(!ext)return say("صرف JPG، PNG، WEBP تصویر یا PDF قبول ہے۔");
+  $("sn").textContent="⏳ سند اپلوڈ ہو رہی ہے…";
+  const path=`${me.id}/${Date.now()}.${ext}`;
+  const u=await SB.storage.from("sanad").upload(path,f,{contentType:f.type});
+  if(u.error){$("sn").textContent="❌ سند اپلوڈ نہیں ہوئی";return say("اپلوڈ خرابی: "+u.error.message)}
+  const r=await SB.from("teacher_profiles").upsert({user_id:me.id,sanad_path:path});
+  if(r.error){$("sn").textContent="❌ سند محفوظ نہیں ہوئی";return say("خرابی: "+r.error.message)}
+  TP.sanad_path=path;$("sn").textContent="✅ سند اپلوڈ ہو گئی: "+f.name;inp.value=""}
 async function saveT(submit){
-  let path=TP.sanad_path;const f=$("t5").files[0];
-  if(f){const ext=(f.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").toLowerCase();path=`${me.id}/${Date.now()}.${ext}`;
-    const{error}=await SB.storage.from("sanad").upload(path,f);if(error)return say("اپلوڈ خرابی: "+error.message)}
-  const row={user_id:me.id,bio:$("t1").value,education:$("t2").value,experience:$("t3").value,wifaq_registered:$("t4").checked,sanad_path:path};
-  if(submit){if(!row.education||!path)return say("تعلیم لکھیں اور سند اپلوڈ کریں۔");row.verification_status="pending"}
+  const row={user_id:me.id,bio:$("t1").value.trim(),education:$("t2").value.trim(),experience:$("t3").value.trim(),wifaq_registered:$("t4").checked};
+  if(submit){
+    if(!row.education)return say("تعلیم / ڈگری کا خانہ خالی ہے۔");
+    if(!TP.sanad_path)return say("پہلے سند کی فائل چنیں اور 'اپلوڈ ہو گئی' لکھا آنے کا انتظار کریں۔");
+    row.verification_status="pending"}
   const{error}=await SB.from("teacher_profiles").upsert(row);
-  say(error?"خرابی: "+error.message:submit?"ویریفکیشن کے لیے بھیج دی گئی۔":"محفوظ ہو گیا۔");Views.tprofile()}
+  if(error)return say("خرابی: "+error.message);
+  say(submit?"ویریفکیشن کے لیے بھیج دی گئی۔":"محفوظ ہو گیا۔");Views.tprofile()}
 async function ansReq(id,ok){const{error}=await SB.from("requests").update({status:ok?"accepted":"rejected"}).eq("id",id);if(error)say(error.message);Views.treq()}
 
 async function verT(id,ok){const n=ok?null:prompt("مسترد کرنے کی وجہ:");if(!ok&&n===null)return;
@@ -415,8 +429,9 @@ const Views={
     <textarea id="t1" rows="3" placeholder="اپنے بارے میں">${esc(TP.bio)}</textarea>
     <input id="t2" placeholder="تعلیم / ڈگری" value="${esc(TP.education)}"><input id="t3" placeholder="تجربہ" value="${esc(TP.experience)}">
     <label><input type="checkbox" id="t4" ${TP.wifaq_registered?"checked":""}> وفاق المدارس سے رجسٹرڈ / سند موجود ہے</label>
-    <p>سند کی تصویر یا PDF: ${TP.sanad_path?"✅ اپلوڈ ہو چکی":"ابھی نہیں"}</p><input type="file" id="t5" accept="image/*,application/pdf">
-    <div class="row"><button onclick="saveT(false)">محفوظ کریں</button><button onclick="saveT(true)">ویریفکیشن کے لیے بھیجیں</button></div></div>`},
+    <p id="sn">سند: ${TP.sanad_path?"✅ اپلوڈ ہو چکی (نئی چنیں تو بدل جائے گی)":"ابھی اپلوڈ نہیں ہوئی"}</p>
+    <label class="filebtn" for="t5">📎 سند کی تصویر یا PDF چنیں</label><input type="file" id="t5" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onchange="upSanad(this)">
+    <div class="row"><button onclick="saveT(false)">محفوظ کریں</button>${["not_submitted","rejected"].includes(TP.verification_status||"not_submitted")?'<button onclick="saveT(true)">ویریفکیشن کے لیے بھیجیں</button>':""}</div></div>`},
   async treq(){wait();
     const{data:R,error}=await SB.from("my_teacher_requests").select("*").order("created_at",{ascending:false});
     if(error)return say("خرابی: "+error.message);
