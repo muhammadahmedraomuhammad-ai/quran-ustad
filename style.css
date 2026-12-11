@@ -1,0 +1,51 @@
+*{box-sizing:border-box}
+body{margin:0;padding:10px;background:radial-gradient(circle at 50% 0,#064e3b,#032a1e 50%,#01150f);color:#f1f5f9;font-family:'Noto Nastaliq Urdu',serif;min-height:100vh;line-height:2}
+.w{max-width:760px;margin:auto}
+.p{background:rgba(4,44,33,.85);border:1px solid rgba(245,158,11,.25);border-radius:16px;padding:12px;margin-bottom:10px}
+h1{margin:0;font-size:20px;color:#fcd34d}
+small{color:#6ee7b7;font-size:12px}
+select,button{font-family:inherit;font-size:13px;border-radius:12px;border:1px solid #059669;background:#064e3b;color:#fff;padding:6px 12px}
+button{cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#bar{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+#bar button{white-space:nowrap;background:#022c22}
+#bar button.on{background:#fbbf24;color:#022c22;font-weight:700}
+#mic{background:linear-gradient(90deg,#059669,#0f766e);font-weight:700;flex:1;padding:12px}
+#mic.live{background:linear-gradient(90deg,#9f1239,#7f1d1d)}
+#stopb{background:#b45309;border-color:#f59e0b;padding:12px;font-weight:700}
+#tmsg{font-size:14px;color:#fde68a;margin-bottom:8px}
+#card{border-radius:14px;padding:12px;margin-bottom:10px;border-right:8px solid #f43f5e;background:#4c0519;font-size:14px}
+#card.ok{background:#064e3b;border-color:#10b981}
+#card.info{background:#451a03;border-color:#f59e0b}
+.v{display:flex;gap:10px;align-items:flex-start}
+.v b{min-width:30px;height:30px;border-radius:50%;border:1px solid #fbbf24;color:#fcd34d;text-align:center;line-height:28px;font-size:12px;margin-top:14px}
+.ar{font-family:'Amiri',serif;font-size:30px;line-height:2.3;flex:1}
+.ar span{display:inline-block;padding:0 6px;margin:1px;border-radius:10px;cursor:pointer}
+.ar span.ok{background:#059669}
+.ar span.bad{background:#e11d48;border:2px solid #fff}
+.tr{font-size:12px;color:#a7f3d0;margin-top:2px}
+.vb{border-color:#10b981;background:#02281d}
+#nav{gap:6px}#nav button.on{background:#fbbf24;color:#022c22;font-weight:700}
+#app input:not([type=checkbox]):not([type=radio]),#app textarea,#app select{width:100%;margin:4px 0;padding:8px;border-radius:10px;border:1px solid #059669;background:#022c22;color:#fff;font-family:inherit}
+#app h2{margin:0 0 6px;font-size:17px;color:#fcd34d}#app label{display:block;font-size:13px;margin:4px 0}
+.vx{outline:2px solid #f43f5e}
+.hifz .ar span:not(.ok):not(.bad){color:transparent;background:#0b3b2e}
+.filebtn{display:block;text-align:center;background:#064e3b;border:1px solid #059669;border-radius:12px;padding:10px;cursor:pointer;color:#fff;font-size:14px}
+.link-btn{background:transparent;border:none;color:#fcd34d;text-decoration:underline;padding:4px 2px;font-size:13px}
+
+.topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:#032a1e;padding:8px 12px;border-radius:14px;margin-bottom:10px;border:1px solid rgba(245,158,11,.25)}
+.topbar button{font-size:20px;padding:4px 12px}
+.topbar b{flex:1;color:#fcd34d;font-size:16px}
+#menu{position:fixed;top:0;right:0;bottom:0;width:78%;max-width:320px;background:#042c21;z-index:30;padding:14px;overflow-y:auto;box-shadow:-6px 0 24px #000a;display:flex;flex-direction:column;gap:6px}
+#menu[hidden]{display:none}
+#menu button{text-align:right;padding:12px;font-size:15px}
+#menu button.on{background:#fbbf24;color:#022c22;font-weight:700}
+.hero{text-align:center}.hero svg{margin:6px auto;display:block}
+.big{display:block;width:100%;margin:8px 0;padding:14px;font-size:16px;font-weight:700;background:linear-gradient(90deg,#059669,#0f766e)}
+.big.alt{background:#064e3b}
+.lk{display:inline-block;margin:6px 8px;color:#6ee7b7;text-decoration:underline;cursor:pointer;font-size:13px}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.box{background:rgba(4,44,33,.85);border:1px solid rgba(245,158,11,.4);border-radius:16px;padding:22px 8px;text-align:center;cursor:pointer}
+.box span{display:block;font-size:40px}.box b{color:#fcd34d;font-size:17px}
+.warn{background:#451a03;border-right:6px solid #f59e0b;border-radius:12px;padding:10px;margin-bottom:10px;font-size:14px}
+.pv h3{color:#fcd34d;margin:10px 0 2px;font-size:15px}.pv p,.pv li{font-size:13px;margin:2px 0}
