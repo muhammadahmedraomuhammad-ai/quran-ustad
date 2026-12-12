@@ -49,3 +49,13 @@ button{cursor:pointer}
 .box span{display:block;font-size:40px}.box b{color:#fcd34d;font-size:17px}
 .warn{background:#451a03;border-right:6px solid #f59e0b;border-radius:12px;padding:10px;margin-bottom:10px;font-size:14px}
 .pv h3{color:#fcd34d;margin:10px 0 2px;font-size:15px}.pv p,.pv li{font-size:13px;margin:2px 0}
+
+#cardov{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:12px}
+.vcard{max-width:420px;margin:auto;background:#fff;color:#111;border-radius:14px;padding:14px;text-align:center}
+.vcard table{width:100%;margin:8px 0;font-size:15px}.vcard td{border-bottom:1px solid #ddd;padding:6px}
+.vcard .vh{font-weight:700;font-size:18px;color:#064e3b}.vcard .vn{font-size:13px}
+.vcard button{color:#fff}
+.ph{width:120px;height:120px;object-fit:cover;border-radius:12px;display:block;margin:6px auto}.ph[hidden]{display:none}
+.ph2{width:150px;height:150px;object-fit:cover;border-radius:12px;margin:6px 0}
+.wa{display:inline-block;background:#25d366;color:#fff;padding:8px 14px;border-radius:12px;text-decoration:none;font-size:13px}
+@media print{body>*:not(#cardov){display:none!important}#cardov{position:static;background:#fff}.noprint{display:none!important}}

@@ -94,7 +94,7 @@ async function saveAcc(){
   if(!prof.gender&&$("a2"))u.gender=$("a2").value;
   if(!prof.dob&&$("a6")&&$("a6").value)u.dob=$("a6").value;
   const{error}=await SB.from("profiles").update(u).eq("id",me.id);
-  await loadProf();say(error?"خرابی: "+error.message:"محفوظ ہو گیا۔");go("account")}
+  await loadProf();say(error?(error.code==="23505"?"یہ فون نمبر پہلے سے کسی استاد کے پاس درج ہے۔":"خرابی: "+error.message):"محفوظ ہو گیا۔");go("account")}
 
 /* ---- صفحات ---- */
 const Pages={
