@@ -59,3 +59,10 @@ button{cursor:pointer}
 .ph2{width:150px;height:150px;object-fit:cover;border-radius:12px;margin:6px 0}
 .wa{display:inline-block;background:#25d366;color:#fff;padding:8px 14px;border-radius:12px;text-decoration:none;font-size:13px}
 @media print{body>*:not(#cardov){display:none!important}#cardov{position:static;background:#fff}.noprint{display:none!important}}
+
+.wel{font-size:36px;color:#fcd34d;text-align:center;margin:10px 0 0}
+.aname{text-align:center;color:#a7f3d0;font-size:17px;margin:2px 0 8px}
+.fulllogo{display:block;width:100%;max-width:480px;margin:8px auto;border-radius:26px}
+.rules{font-size:13px}.rules ol{padding-right:18px;margin:6px 0}.rules li{margin:6px 0}
+.trust{background:#02281d;border:1px solid #10b981;border-radius:12px;padding:10px;font-size:13px;margin:8px 0}
+.ck{background:#02281d;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14px}

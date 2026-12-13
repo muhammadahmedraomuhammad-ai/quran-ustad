@@ -16,16 +16,32 @@ async function upPhoto(inp){
   if(u.error){$("pn").textContent="❌ تصویر اپلوڈ نہیں ہوئی";return say("اپلوڈ خرابی: "+u.error.message)}
   const r=await SB.from("teacher_profiles").upsert({user_id:me.id,photo_path:path});
   if(r.error){$("pn").textContent="❌ تصویر محفوظ نہیں ہوئی";return say("خرابی: "+r.error.message)}
-  TP.photo_path=path;$("pn").textContent="✅ تصویر اپلوڈ ہو گئی";
+  TP.photo_path=path;refreshCk();$("pn").textContent="✅ تصویر اپلوڈ ہو گئی";
   const url=await signedUrl(path);if(url){$("pimg").src=url;$("pimg").hidden=false}
   inp.value=""}
-async function saveCnic(){
-  const{data,error}=await SB.rpc("submit_cnic",{num:$("cn").value});
-  if(error)return say("خرابی: "+error.message);
-  const M={ok:"شناختی کارڈ نمبر درج ہو گیا۔",invalid:"شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے۔",limit:"کوششوں کی حد پوری ہو گئی، ایڈمن سے رابطہ کریں۔",duplicate:"یہ شناختی کارڈ پہلے سے کسی پروفائل میں استعمال ہو چکا ہے۔ ایڈمن سے رابطہ کریں۔",checked:"آپ کے کارڈ کی جانچ ہو چکی ہے۔",noprofile:"پہلے پروفائل محفوظ کریں۔"};
-  say(M[data]||("خرابی: "+data));
-  if(data==="ok"){TP.cnic_hash="set";$("cs").textContent="✅ نمبر درج ہے (ایڈمن کی جانچ باقی)"}}
+function ckItems(){
+  const ed=($("t2")&&$("t2").value.trim())||TP.education;
+  return[["تعلیم / ڈگری",!!ed],["سند کی فائل",!!TP.sanad_path],["پروفائل تصویر",!!TP.photo_path],["شناختی کارڈ نمبر",!!TP.cnic_hash],["کھاتے میں فون نمبر",!!(prof&&prof.phone)]]}
+function ckHtml(){
+  return"<b>ضروری چیزیں</b>"+ckItems().map(([l,ok])=>`<div>${ok?"✅":"⬜"} ${l}</div>`).join("")+(TP.docs_deleted_at?`<div class="tr">🗑 آپ کی بھیجی ہوئی شناختی دستاویزات ڈیلیٹ ہو چکی ہیں (${esc(String(TP.docs_deleted_at).slice(0,10))})</div>`:"")}
+function refreshCk(){const e=$("ckl");if(e)e.innerHTML=ckHtml()}
+async function ensureCnic(required){
+  const d=(($("cn")&&$("cn").value)||"").replace(/\D/g,"");
+  if(!d){if(required&&!TP.cnic_hash){say("شناختی کارڈ نمبر لکھیں۔");return false}return true}
+  if(d.length!==13){say("شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے۔");return false}
+  if(TP._cn===d)return true;
+  const{data,error}=await SB.rpc("submit_cnic",{num:d});
+  if(error){say("خرابی: "+error.message);return false}
+  const M={invalid:"شناختی کارڈ نمبر 13 ہندسوں کا ہونا چاہیے۔",limit:"کوششوں کی حد پوری ہو گئی، ہم سے رابطہ کریں۔",duplicate:"یہ شناختی کارڈ پہلے سے کسی پروفائل میں استعمال ہو چکا ہے۔ ہم سے رابطہ کریں۔",noprofile:"پہلے پروفائل محفوظ کریں۔"};
+  if(data==="ok"||data==="checked"){TP.cnic_hash=TP.cnic_hash||"set";TP._cn=d;refreshCk();const e=$("cs");if(e)e.textContent=data==="checked"?"✅ جانچ ہو چکی":"✅ نمبر درج ہے (جانچ باقی)";return true}
+  say(M[data]||("خرابی: "+data));return false}
+function videoVerify(){
+  if(!TP.verify_code)return say("کوڈ نہیں ملا۔ پروفائل محفوظ کر کے صفحہ دوبارہ کھولیں۔");
+  const msg=`السلام علیکم! میں "قرآن پاک ڈیجیٹل استاد" پر استاد کی ویریفکیشن کے لیے ویڈیو کال پر اپنی شناخت دکھانا چاہتا/چاہتی ہوں۔ کال کا مناسب وقت بتا دیں۔\nنام: ${prof.full_name}\nای میل: ${me.email}\nکوڈ: ${TP.verify_code}`;
+  window.open(`https://wa.me/${WA_NUM}?text=${encodeURIComponent(msg)}`,"_blank")}
+async function admDocs(u){const{error}=await SB.from("teacher_profiles").update({docs_deleted_at:new Date().toISOString()}).eq("user_id",u);if(error)say(error.message);Views.admin()}
 async function showCard(){
+  if(!(await ensureCnic(true)))return;
   const d=($("cn").value||"").replace(/\D/g,"");
   if(d.length!==13)return say("کارڈ بنانے کے لیے اوپر خانے میں اپنا 13 ہندسوں کا شناختی کارڈ نمبر لکھیں۔");
   if(!TP.photo_path)return say("پہلے پروفائل تصویر اپلوڈ کریں۔");

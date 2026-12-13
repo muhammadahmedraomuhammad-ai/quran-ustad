@@ -4,12 +4,12 @@ let me=null,prof=null,tab="landing",TP={},TL=[],recovering=false;
 const A=$("app"),say=t=>alert(t);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RS={learner:"طالب علم",teacher:"استاد",admin:"ایڈمن"};
-const ST={pending:"ایڈمن کی منظوری کا انتظار",admin_approved:"استاد کے جواب کا انتظار",admin_rejected:"ایڈمن نے منظور نہیں کی",accepted:"قبول ہو گئی ✅",rejected:"استاد نے معذرت کی"};
-const VS={not_submitted:"ابھی جمع نہیں کی",pending:"ویریفکیشن کا انتظار",verified:"ویریفائی شدہ ✅",rejected:"مسترد"};
+const ST={pending:"جانچ کے مرحلے میں (عام طور پر 24 گھنٹے)",admin_approved:"استاد کے جواب کا انتظار",admin_rejected:"یہ ریکویسٹ منظور نہیں ہو سکی",accepted:"قبول ہو گئی ✅",rejected:"استاد نے معذرت کی"};
+const VS={not_submitted:"ابھی جمع نہیں کی",pending:"جانچ کے مرحلے میں (عام طور پر 24 گھنٹے)",verified:"ویریفائی شدہ ✅",rejected:"مسترد"};
 const FS={unpaid:"ادا نہیں ہوئی",pending:"جانچ میں",paid:"ادا شدہ ✅"};
 const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>'};
-const PUB=["landing","login","signup","forgot","privacy","practice"];
-const TT={landing:"ڈیجیٹل استاد",login:"لاگ ان",signup:"نیا اکاؤنٹ",forgot:"پاسورڈ کی بحالی",recover:"نیا پاسورڈ",home:"ہوم",practice:"قرآن پاک کی مشق",noorani:"نورانی قاعدہ",teachers:"اساتذہ",myreq:"میری ریکویسٹس",tprofile:"استاد کی پروفائل",treq:"ریکویسٹس",admin:"ایڈمن پینل",account:"میرا کھاتہ",privacy:"پرائیویسی اور اصول"};
+const PUB=["landing","login","signup","forgot","privacy","practice","about"];
+const TT={landing:"ڈیجیٹل استاد",login:"لاگ ان",signup:"نیا اکاؤنٹ",forgot:"پاسورڈ کی بحالی",recover:"نیا پاسورڈ",home:"ہوم",practice:"قرآن پاک کی مشق",noorani:"نورانی قاعدہ",teachers:"اساتذہ",myreq:"میری ریکویسٹس",tprofile:"استاد کی پروفائل",treq:"ریکویسٹس",admin:"ایڈمن پینل",account:"میرا کھاتہ",privacy:"پرائیویسی اور اصول",about:"ہمارے بارے میں"};
 const logo=z=>`<img src="logo.webp" width="${z}" height="${z}" alt="ڈیجیٹل استاد" style="display:block;margin:6px auto">`;
 
 async function loadProf(){
@@ -29,12 +29,12 @@ async function loadProf(){
 
 /* ---- مینو اور راستے ---- */
 function menuItems(){
-  if(!me)return[["landing","🏠 شروع"],["login","🔑 لاگ ان"],["signup","📝 نیا اکاؤنٹ"],["practice","📖 مشق (بغیر اکاؤنٹ)"],["privacy","🔒 پرائیویسی اور اصول"]];
+  if(!me)return[["landing","🏠 شروع"],["login","🔑 لاگ ان"],["signup","📝 نیا اکاؤنٹ"],["practice","📖 مشق (بغیر اکاؤنٹ)"],["about","ℹ️ ہمارے بارے میں"],["privacy","🔒 پرائیویسی اور اصول"]];
   const r=prof&&prof.role,L=[["home","🏠 ہوم"],["practice","📖 قرآن پاک کی مشق"],["noorani","🔤 نورانی قاعدہ"]];
   if(r==="learner")L.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
   if(r==="teacher")L.push(["tprofile","📝 میری پروفائل"],["treq","📨 ریکویسٹس"]);
   if(r==="admin")L.push(["admin","🛡 ایڈمن پینل"]);
-  L.push(["account","👤 میرا کھاتہ"],["privacy","🔒 پرائیویسی اور اصول"]);return L}
+  L.push(["account","👤 میرا کھاتہ"],["about","ℹ️ ہمارے بارے میں"],["privacy","🔒 پرائیویسی اور اصول"]);return L}
 function renderBar(){
   $("ttl").textContent=TT[tab]||"";
   $("menu").innerHTML='<button onclick="closeMenu()">✕ بند کریں</button>'+menuItems().map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")+(me?'<button onclick="logout()">🚪 لاگ آؤٹ</button>':"")}
@@ -98,9 +98,14 @@ async function saveAcc(){
 
 /* ---- صفحات ---- */
 const Pages={
-  landing(){A.innerHTML=`<div class="p hero">${logo(190)}<small>تلاوت درست کرنے میں آپ کا اے آئی ساتھی</small>
+  landing(){A.innerHTML=`<h1 class="wel">خوش آمدید</h1><div class="aname">قرآن پاک ڈیجیٹل استاد</div>
+    <img src="logo.webp" class="fulllogo" alt="قرآن پاک ڈیجیٹل استاد">
+    <div class="p rules"><b>ضروری ہدایات</b><ol>
+    <li>مشق کے لیے اینڈرائیڈ پر <b>Chrome</b> استعمال کریں، انٹرنیٹ چلتا ہو، مائیک کی اجازت دیں اور پرسکون جگہ پر پڑھیں۔</li>
+    <li><b>پرانے موبائل:</b> اگر مشق میں مائیک نہ چلے تو Play Store میں جا کر <b>Google</b> اور <b>Speech Services by Google</b> (گوگل کی آواز والی سروس) اور Chrome کو اپڈیٹ کریں۔ جب تک یہ اپڈیٹ نہیں ہوں گی، مائیک نہیں چلے گا۔</li>
+    <li>یہ ایپ لفظوں کی غلطی پکڑنے میں مدد کرتی ہے؛ تجوید کے باریک قاعدوں کے لیے کسی استاد سے بھی سیکھیں۔</li></ol></div>
     <button class="big" onclick="go('signup')">📝 نیا اکاؤنٹ بنائیں</button><button class="big alt" onclick="go('login')">🔑 لاگ ان کریں</button>
-    <a class="lk" onclick="go('practice')">بغیر اکاؤنٹ مشق دیکھیں</a><a class="lk" onclick="go('privacy')">پرائیویسی اور اصول</a></div>`},
+    <div class="hero"><a class="lk" onclick="go('practice')">بغیر اکاؤنٹ مشق دیکھیں</a><a class="lk" onclick="go('about')">ہمارے بارے میں</a><a class="lk" onclick="go('privacy')">پرائیویسی اور اصول</a></div>`},
   login(){A.innerHTML=`<div class="p"><h2>لاگ ان</h2>
     <input id="em" type="email" dir="ltr" placeholder="Email" autocomplete="username"><input id="pw" type="password" dir="ltr" placeholder="پاسورڈ" autocomplete="current-password">
     <button class="big" onclick="doLogin()">لاگ ان</button><a class="lk" onclick="go('forgot')">پاسورڈ بھول گئے؟</a><a class="lk" onclick="go('signup')">نیا اکاؤنٹ بنائیں</a></div>`},
@@ -127,7 +132,7 @@ const Pages={
     if(!p){A.innerHTML=`<div class="p">پروفائل نہیں ملی۔ لاگ آؤٹ کر کے دوبارہ لاگ ان کریں۔<br><button onclick="logout()">لاگ آؤٹ</button></div>`;return}
     A.innerHTML=`<div class="p"><h2>میرا کھاتہ</h2><small dir="ltr">${esc(me.email)}</small> <small>· ${RS[p.role]}</small>
     <input id="a1" placeholder="نام" value="${esc(p.full_name)}">
-    ${p.gender?`<p>جنس: <b>${p.gender==="female"?"خاتون / لڑکی":"مرد / لڑکا"}</b> <small>(بدلنے کے لیے ایڈمن سے رابطہ کریں)</small></p>`:`<select id="a2"><option value="male">مرد / لڑکا</option><option value="female">خاتون / لڑکی</option></select>`}
+    ${p.gender?`<p>جنس: <b>${p.gender==="female"?"خاتون / لڑکی":"مرد / لڑکا"}</b> <small>(بدلنے کے لیے ہم سے رابطہ کریں)</small></p>`:`<select id="a2"><option value="male">مرد / لڑکا</option><option value="female">خاتون / لڑکی</option></select>`}
     ${p.role==="learner"?(p.dob?`<p>تاریخ پیدائش: <b dir="ltr">${esc(p.dob)}</b> <small>(بدلنے کے لیے ایڈمن سے رابطہ کریں)</small></p>`:`<small>تاریخ پیدائش</small><input id="a6" type="date">`):""}
     <input id="a3" dir="ltr" placeholder="${p.role==="learner"?"والدین کا فون / واٹس ایپ":"فون / واٹس ایپ"}" value="${esc(p.phone)}"><input id="a4" placeholder="شہر" value="${esc(p.city)}"><input id="a5" placeholder="ملک" value="${esc(p.country)}">
     <button class="big" onclick="saveAcc()">محفوظ کریں</button>
@@ -135,9 +140,12 @@ const Pages={
   privacy(){A.innerHTML=`<div class="p pv"><h2>پرائیویسی اور اصول</h2><div class="warn">یہ ابتدائی مسودہ ہے؛ لانچ سے پہلے کسی وکیل سے جانچ کروائی جائے گی۔</div>
     <h3>ہم کیا کرتے ہیں</h3><p>ہم صرف استاد اور شاگرد کو آپس میں ملاتے ہیں۔ تعلیم اور فیس کا معاملہ دونوں فریقوں کی اپنی ذمہ داری ہے، ویب سائٹ اس کی ذمہ دار نہیں۔</p>
     <h3>ادائیگی میں احتیاط</h3><p>کسی بھی استاد کو ایک ماہ کی کلاسوں سے پہلے ادائیگی نہ کریں۔</p>
-    <h3>رپورٹ</h3><p>کسی استاد سے فراڈ یا نامناسب رویہ ہو تو اس کی پروفائل پر "رپورٹ" دبائیں۔ ایڈمن جانچ کر کے کارروائی کرے گا۔</p>
+    <h3>رپورٹ</h3><p>کسی استاد سے فراڈ یا نامناسب رویہ ہو تو اس کی پروفائل پر "رپورٹ" دبائیں۔ ہماری ٹیم جانچ کر کے کارروائی کرے گی۔</p>
     <h3>بچوں کی حفاظت</h3><ul><li>بچوں کا اکاؤنٹ والدین یا سرپرست بنائیں۔</li><li>کلاس کے وقت والدین قریب رہیں۔</li><li>10 سال سے بڑے بچے اور بالغ صرف اپنی جنس کے اساتذہ کو ریکویسٹ بھیج سکتے ہیں۔</li><li>پلیٹ فارم سے باہر نجی رابطے سے پرہیز کریں۔</li></ul>
-    <h3>آپ کی معلومات</h3><p>آپ کی معلومات صرف خدمت فراہم کرنے کے لیے استعمال ہوتی ہیں۔ فون نمبر دوسرے فریق کو تب ملتا ہے جب ریکویسٹ قبول ہو جائے۔</p></div>`}
+    <h3>ویریفکیشن اور آپ کی معلومات</h3><ul><li>ریکویسٹیں اور اساتذہ کی ویریفکیشن ہماری ٹیم جانچتی ہے۔</li><li>ویریفکیشن کے لیے استاد کی تصویر صرف ہماری ٹیم دیکھتی ہے؛ طلبہ کو دکھانا استاد کی مرضی ہے۔</li><li>شناختی کارڈ صرف شناخت کی جانچ کے لیے مانگا جاتا ہے۔ ہمارے ڈیٹابیس میں اصل نمبر نہیں رہتا، صرف ایک الجھا ہوا نشان رہتا ہے۔ جانچ کے بعد بھیجی گئی تصاویر ڈیلیٹ کر دی جاتی ہیں۔</li><li>فون نمبر دوسرے فریق کو تب ملتا ہے جب ریکویسٹ قبول ہو جائے۔</li><li>آپ کی معلومات صرف خدمت فراہم کرنے کے لیے استعمال ہوتی ہیں۔</li></ul></div>`},
+  about(){A.innerHTML=`<div class="p pv"><h2>ہمارے بارے میں</h2><p><b>قرآن پاک ڈیجیٹل استاد</b> ایک سہولت ہے جو قرآن پاک کی تلاوت درست کرنے میں مدد دیتی ہے، اور ساتھ ہی طلبہ کو ویریفائی شدہ اساتذہ سے ملاتی ہے۔</p>
+    <h3>یہ کیسے کام کرتا ہے</h3><ul><li><b>مشق:</b> مائیک کے سامنے پڑھیں؛ غلطی پر ایپ روک کر قاری کی آواز میں درست ادائیگی سناتی ہے۔</li><li><b>اساتذہ:</b> ہر استاد کی سند اور شناخت جانچی جاتی ہے، پھر ہی وہ فہرست میں آتا ہے۔</li><li><b>ریکویسٹ:</b> طالب علم استاد کو ریکویسٹ بھیجتا ہے؛ جانچ کے بعد وہ استاد تک پہنچتی ہے۔</li></ul>
+    <h3>رابطہ</h3><p>سوال یا شکایت کے لیے واٹس ایپ: <a class="lk" href="https://wa.me/${WA_NUM}" target="_blank" rel="noopener" dir="ltr">0319 6494172</a></p></div>`}
 };
 renderBar();wait();
 setTimeout(()=>{if(A.textContent.includes("⏳"))syncUser(null)},4000);
