@@ -8,8 +8,8 @@ const ST={pending:"جانچ کے مرحلے میں (عام طور پر 24 گھن
 const VS={not_submitted:"ابھی جمع نہیں کی",pending:"جانچ کے مرحلے میں (عام طور پر 24 گھنٹے)",verified:"ویریفائی شدہ ✅",rejected:"مسترد"};
 const FS={unpaid:"ادا نہیں ہوئی",pending:"جانچ میں",paid:"ادا شدہ ✅"};
 const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>'};
-const PUB=["landing","login","signup","forgot","privacy","practice","about"];
-const TT={landing:"ڈیجیٹل استاد",login:"لاگ ان",signup:"نیا اکاؤنٹ",forgot:"پاسورڈ کی بحالی",recover:"نیا پاسورڈ",home:"ہوم",practice:"قرآن پاک کی مشق",noorani:"نورانی قاعدہ",teachers:"اساتذہ",myreq:"میری ریکویسٹس",tprofile:"استاد کی پروفائل",treq:"ریکویسٹس",admin:"ایڈمن پینل",account:"میرا کھاتہ",privacy:"پرائیویسی اور اصول",about:"ہمارے بارے میں"};
+const PUB=["landing","login","signup","forgot","privacy","practice","about","install"];
+const TT={landing:"ڈیجیٹل استاد",login:"لاگ ان",signup:"نیا اکاؤنٹ",forgot:"پاسورڈ کی بحالی",recover:"نیا پاسورڈ",home:"ہوم",practice:"قرآن پاک کی مشق",noorani:"نورانی قاعدہ",teachers:"اساتذہ",myreq:"میری ریکویسٹس",tprofile:"استاد کی پروفائل",treq:"ریکویسٹس",admin:"ایڈمن پینل",account:"میرا کھاتہ",privacy:"پرائیویسی اور اصول",about:"ہمارے بارے میں",install:"ایپ انسٹال کریں"};
 const logo=z=>`<img src="logo.webp" width="${z}" height="${z}" alt="ڈیجیٹل استاد" style="display:block;margin:6px auto">`;
 
 async function loadProf(){
@@ -29,12 +29,12 @@ async function loadProf(){
 
 /* ---- مینو اور راستے ---- */
 function menuItems(){
-  if(!me)return[["landing","🏠 شروع"],["login","🔑 لاگ ان"],["signup","📝 نیا اکاؤنٹ"],["practice","📖 مشق (بغیر اکاؤنٹ)"],["about","ℹ️ ہمارے بارے میں"],["privacy","🔒 پرائیویسی اور اصول"]];
+  if(!me)return[["landing","🏠 شروع"],["login","🔑 لاگ ان"],["signup","📝 نیا اکاؤنٹ"],["practice","📖 مشق (بغیر اکاؤنٹ)"],["about","ℹ️ ہمارے بارے میں"],["install","📲 ایپ انسٹال کریں"],["privacy","🔒 پرائیویسی اور اصول"]];
   const r=prof&&prof.role,L=[["home","🏠 ہوم"],["practice","📖 قرآن پاک کی مشق"],["noorani","🔤 نورانی قاعدہ"]];
   if(r==="learner")L.push(["teachers","👨‍🏫 اساتذہ"],["myreq","📨 میری ریکویسٹس"]);
   if(r==="teacher")L.push(["tprofile","📝 میری پروفائل"],["treq","📨 ریکویسٹس"]);
   if(r==="admin")L.push(["admin","🛡 ایڈمن پینل"]);
-  L.push(["account","👤 میرا کھاتہ"],["about","ℹ️ ہمارے بارے میں"],["privacy","🔒 پرائیویسی اور اصول"]);return L}
+  L.push(["account","👤 میرا کھاتہ"],["about","ℹ️ ہمارے بارے میں"],["install","📲 ایپ انسٹال کریں"],["privacy","🔒 پرائیویسی اور اصول"]);return L}
 function renderBar(){
   $("ttl").textContent=TT[tab]||"";
   $("menu").innerHTML='<button onclick="closeMenu()">✕ بند کریں</button>'+menuItems().map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")+(me?'<button onclick="logout()">🚪 لاگ آؤٹ</button>':"")}
@@ -46,7 +46,7 @@ function go(k){
   if(k!=="practice"&&typeof listening!=="undefined"&&listening)halt();
   tab=k;closeMenu();
   const isP=k==="practice";$("practice").hidden=!isP;A.hidden=isP;renderBar();
-  if(!isP){(Pages[k]||Views[k]||Pages.home)()}
+  if(!isP){(Pages[k]||Views[k]||Pages.home)();showInst()}
   window.scrollTo(0,0)}
 async function syncUser(ss){
   me=ss?ss.user:null;
@@ -105,6 +105,7 @@ const Pages={
     <li><b>پرانے موبائل:</b> اگر مشق میں مائیک نہ چلے تو Play Store میں جا کر <b>Google</b> اور <b>Speech Services by Google</b> (گوگل کی آواز والی سروس) اور Chrome کو اپڈیٹ کریں۔ جب تک یہ اپڈیٹ نہیں ہوں گی، مائیک نہیں چلے گا۔</li>
     <li>یہ ایپ لفظوں کی غلطی پکڑنے میں مدد کرتی ہے؛ تجوید کے باریک قاعدوں کے لیے کسی استاد سے بھی سیکھیں۔</li></ol></div>
     <button class="big" onclick="go('signup')">📝 نیا اکاؤنٹ بنائیں</button><button class="big alt" onclick="go('login')">🔑 لاگ ان کریں</button>
+    <button class="big alt instbtn" hidden onclick="install()">📲 ایپ انسٹال کریں</button>
     <div class="hero"><a class="lk" onclick="go('practice')">بغیر اکاؤنٹ مشق دیکھیں</a><a class="lk" onclick="go('about')">ہمارے بارے میں</a><a class="lk" onclick="go('privacy')">پرائیویسی اور اصول</a></div>`},
   login(){A.innerHTML=`<div class="p"><h2>لاگ ان</h2>
     <input id="em" type="email" dir="ltr" placeholder="Email" autocomplete="username"><input id="pw" type="password" dir="ltr" placeholder="پاسورڈ" autocomplete="current-password">
@@ -124,6 +125,7 @@ const Pages={
     A.innerHTML=`<div class="p hero">${logo(70)}<small>السلام علیکم ${esc(prof&&prof.full_name)}</small></div>
     ${r==="learner"&&prof&&!prof.dob?`<div class="warn">⚠️ پروفائل مکمل کریں: تاریخ پیدائش لکھیں تاکہ مناسب اساتذہ نظر آئیں۔ <a class="lk" onclick="go('account')">کھاتہ کھولیں</a></div>`:""}
     <div class="boxes"><div class="box" onclick="go('noorani')"><span>🔤</span><b>نورانی قاعدہ</b></div><div class="box" onclick="go('practice')"><span>📖</span><b>قرآن پاک</b></div></div>
+    <button class="big alt instbtn" hidden onclick="install()">📲 ایپ انسٹال کریں</button>
     ${r==="learner"?`<button class="big alt" onclick="go('teachers')">👨‍🏫 اساتذہ تلاش کریں</button>`:""}
     ${r==="teacher"?`<button class="big alt" onclick="go('tprofile')">📝 میری پروفائل</button>`:""}
     ${r==="admin"?`<button class="big alt" onclick="go('admin')">🛡 ایڈمن پینل</button>`:""}`},
@@ -143,6 +145,12 @@ const Pages={
     <h3>رپورٹ</h3><p>کسی استاد سے فراڈ یا نامناسب رویہ ہو تو اس کی پروفائل پر "رپورٹ" دبائیں۔ ہماری ٹیم جانچ کر کے کارروائی کرے گی۔</p>
     <h3>بچوں کی حفاظت</h3><ul><li>بچوں کا اکاؤنٹ والدین یا سرپرست بنائیں۔</li><li>کلاس کے وقت والدین قریب رہیں۔</li><li>10 سال سے بڑے بچے اور بالغ صرف اپنی جنس کے اساتذہ کو ریکویسٹ بھیج سکتے ہیں۔</li><li>پلیٹ فارم سے باہر نجی رابطے سے پرہیز کریں۔</li></ul>
     <h3>ویریفکیشن اور آپ کی معلومات</h3><ul><li>ریکویسٹیں اور اساتذہ کی ویریفکیشن ہماری ٹیم جانچتی ہے۔</li><li>ویریفکیشن کے لیے استاد کی تصویر صرف ہماری ٹیم دیکھتی ہے؛ طلبہ کو دکھانا استاد کی مرضی ہے۔</li><li>شناختی کارڈ صرف شناخت کی جانچ کے لیے مانگا جاتا ہے۔ ہمارے ڈیٹابیس میں اصل نمبر نہیں رہتا، صرف ایک الجھا ہوا نشان رہتا ہے۔ جانچ کے بعد بھیجی گئی تصاویر ڈیلیٹ کر دی جاتی ہیں۔</li><li>فون نمبر دوسرے فریق کو تب ملتا ہے جب ریکویسٹ قبول ہو جائے۔</li><li>آپ کی معلومات صرف خدمت فراہم کرنے کے لیے استعمال ہوتی ہیں۔</li></ul></div>`},
+  install(){const sa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+    A.innerHTML=`<div class="p pv"><h2>ایپ انسٹال کریں</h2>${sa?"<p>✅ آپ پہلے ہی ایپ میں ہیں۔</p>":""}
+    <button class="big instbtn" hidden onclick="install()">📲 ابھی انسٹال کریں</button>
+    <h3>اینڈرائیڈ (Chrome)</h3><ol><li>اوپر دائیں کونے میں ⋮ دبائیں۔</li><li>"Install app" یا "Add to Home screen" چنیں۔</li><li>"Install" دبائیں۔</li></ol>
+    <h3>آئی فون (Safari)</h3><ol><li>نیچے Share کا نشان دبائیں۔</li><li>"Add to Home Screen" چنیں۔</li></ol>
+    <p class="tr">اگر "ابھی انسٹال کریں" کا بٹن نہ آئے تو اوپر والا طریقہ استعمال کریں۔ ایپ پہلے سے انسٹال ہو تو بٹن نہیں آتا۔</p></div>`},
   about(){A.innerHTML=`<div class="p pv"><h2>ہمارے بارے میں</h2><p><b>قرآن پاک ڈیجیٹل استاد</b> ایک سہولت ہے جو قرآن پاک کی تلاوت درست کرنے میں مدد دیتی ہے، اور ساتھ ہی طلبہ کو ویریفائی شدہ اساتذہ سے ملاتی ہے۔</p>
     <h3>یہ کیسے کام کرتا ہے</h3><ul><li><b>مشق:</b> مائیک کے سامنے پڑھیں؛ غلطی پر ایپ روک کر قاری کی آواز میں درست ادائیگی سناتی ہے۔</li><li><b>اساتذہ:</b> ہر استاد کی سند اور شناخت جانچی جاتی ہے، پھر ہی وہ فہرست میں آتا ہے۔</li><li><b>ریکویسٹ:</b> طالب علم استاد کو ریکویسٹ بھیجتا ہے؛ جانچ کے بعد وہ استاد تک پہنچتی ہے۔</li></ul>
     <h3>رابطہ</h3><p>سوال یا شکایت کے لیے واٹس ایپ: <a class="lk" href="https://wa.me/${WA_NUM}" target="_blank" rel="noopener" dir="ltr">0319 6494172</a></p></div>`}

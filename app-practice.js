@@ -166,9 +166,10 @@ function done(){busy=true;listening=false;rec.onend=null;try{rec.abort()}catch(e
   speak("ماشاءاللہ! آپ نے پوری سورت درست پڑھی۔")}
 
 let dp=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").hidden=false});
-window.addEventListener("appinstalled",()=>{$("inst").hidden=true});
-function install(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}}
-if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$("ioshint").hidden=false;
+function showInst(){document.querySelectorAll(".instbtn").forEach(b=>{b.hidden=!dp})}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;showInst()});
+window.addEventListener("appinstalled",()=>{dp=null;showInst()});
+function install(){if(dp){dp.prompt();dp=null;showInst()}}
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&$("ioshint"))$("ioshint").hidden=false;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();
