@@ -169,7 +169,7 @@ let dp=null;
 function showInst(){document.querySelectorAll(".instbtn").forEach(b=>{b.hidden=!dp})}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;showInst()});
 window.addEventListener("appinstalled",()=>{dp=null;showInst()});
-function install(){if(dp){dp.prompt();dp=null;showInst()}}
+function install(){if(dp){dp.prompt();dp=null;showInst()}else go("install")}
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&$("ioshint"))$("ioshint").hidden=false;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();

@@ -105,7 +105,7 @@ const Pages={
     <li><b>پرانے موبائل:</b> اگر مشق میں مائیک نہ چلے تو Play Store میں جا کر <b>Google</b> اور <b>Speech Services by Google</b> (گوگل کی آواز والی سروس) اور Chrome کو اپڈیٹ کریں۔ جب تک یہ اپڈیٹ نہیں ہوں گی، مائیک نہیں چلے گا۔</li>
     <li>یہ ایپ لفظوں کی غلطی پکڑنے میں مدد کرتی ہے؛ تجوید کے باریک قاعدوں کے لیے کسی استاد سے بھی سیکھیں۔</li></ol></div>
     <button class="big" onclick="go('signup')">📝 نیا اکاؤنٹ بنائیں</button><button class="big alt" onclick="go('login')">🔑 لاگ ان کریں</button>
-    <button class="big alt instbtn" hidden onclick="install()">📲 ایپ انسٹال کریں</button>
+    <button class="big alt" onclick="install()">📲 ایپ انسٹال کریں</button>
     <div class="hero"><a class="lk" onclick="go('practice')">بغیر اکاؤنٹ مشق دیکھیں</a><a class="lk" onclick="go('about')">ہمارے بارے میں</a><a class="lk" onclick="go('privacy')">پرائیویسی اور اصول</a></div>`},
   login(){A.innerHTML=`<div class="p"><h2>لاگ ان</h2>
     <input id="em" type="email" dir="ltr" placeholder="Email" autocomplete="username"><input id="pw" type="password" dir="ltr" placeholder="پاسورڈ" autocomplete="current-password">
@@ -125,7 +125,7 @@ const Pages={
     A.innerHTML=`<div class="p hero">${logo(70)}<small>السلام علیکم ${esc(prof&&prof.full_name)}</small></div>
     ${r==="learner"&&prof&&!prof.dob?`<div class="warn">⚠️ پروفائل مکمل کریں: تاریخ پیدائش لکھیں تاکہ مناسب اساتذہ نظر آئیں۔ <a class="lk" onclick="go('account')">کھاتہ کھولیں</a></div>`:""}
     <div class="boxes"><div class="box" onclick="go('noorani')"><span>🔤</span><b>نورانی قاعدہ</b></div><div class="box" onclick="go('practice')"><span>📖</span><b>قرآن پاک</b></div></div>
-    <button class="big alt instbtn" hidden onclick="install()">📲 ایپ انسٹال کریں</button>
+    <button class="big alt" onclick="install()">📲 ایپ انسٹال کریں</button>
     ${r==="learner"?`<button class="big alt" onclick="go('teachers')">👨‍🏫 اساتذہ تلاش کریں</button>`:""}
     ${r==="teacher"?`<button class="big alt" onclick="go('tprofile')">📝 میری پروفائل</button>`:""}
     ${r==="admin"?`<button class="big alt" onclick="go('admin')">🛡 ایڈمن پینل</button>`:""}`},
