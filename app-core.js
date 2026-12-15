@@ -7,7 +7,17 @@ const RS={learner:"طالب علم",teacher:"استاد",admin:"ایڈمن"};
 const ST={pending:"جانچ کے مرحلے میں (عام طور پر 24 گھنٹے)",admin_approved:"استاد کے جواب کا انتظار",admin_rejected:"یہ ریکویسٹ منظور نہیں ہو سکی",accepted:"قبول ہو گئی ✅",rejected:"استاد نے معذرت کی"};
 const VS={not_submitted:"ابھی جمع نہیں کی",pending:"جانچ کے مرحلے میں (عام طور پر 24 گھنٹے)",verified:"ویریفائی شدہ ✅",rejected:"مسترد"};
 const FS={unpaid:"ادا نہیں ہوئی",pending:"جانچ میں",paid:"ادا شدہ ✅"};
+async function diag(){
+  const e=$("dg");if(!e)return;const L=[];
+  L.push(["https کنکشن",location.protocol==="https:"]);
+  let reg=null;try{reg=await navigator.serviceWorker.getRegistration()}catch(x){}
+  L.push(["سروس ورکر فعال",!!(reg&&reg.active)]);
+  L.push(["Chrome نے انسٹال کی اجازت دی",!!dp]);
+  const bad=[];for(const f of FILES){try{const r=await fetch(f,{cache:"no-store"});if(!r.ok)bad.push(f)}catch(x){bad.push(f)}}
+  L.push(["تمام فائلیں موجود ہیں"+(bad.length?" (غائب: "+bad.join("، ")+")":""),!bad.length]);
+  e.innerHTML="<b>جانچ</b>"+L.map(([l,ok])=>`<div>${ok?"✅":"❌"} ${l}</div>`).join("")}
 const wait=()=>{A.innerHTML='<div class="p">⏳ لوڈ ہو رہا ہے…</div>'};
+const FILES=["index.html","style.css","app-practice.js","app-core.js","app-views.js","app-verify.js","manifest.json","icon-192.png","icon-512.png","logo.webp","sw.js"];
 const PUB=["landing","login","signup","forgot","privacy","practice","about","install"];
 const TT={landing:"ڈیجیٹل استاد",login:"لاگ ان",signup:"نیا اکاؤنٹ",forgot:"پاسورڈ کی بحالی",recover:"نیا پاسورڈ",home:"ہوم",practice:"قرآن پاک کی مشق",noorani:"نورانی قاعدہ",teachers:"اساتذہ",myreq:"میری ریکویسٹس",tprofile:"استاد کی پروفائل",treq:"ریکویسٹس",admin:"ایڈمن پینل",account:"میرا کھاتہ",privacy:"پرائیویسی اور اصول",about:"ہمارے بارے میں",install:"ایپ انسٹال کریں"};
 const logo=z=>`<img src="logo.webp" width="${z}" height="${z}" alt="ڈیجیٹل استاد" style="display:block;margin:6px auto">`;
@@ -150,7 +160,7 @@ const Pages={
     <button class="big instbtn" hidden onclick="install()">📲 ابھی انسٹال کریں</button>
     <h3>اینڈرائیڈ (Chrome)</h3><ol><li>اوپر دائیں کونے میں ⋮ دبائیں۔</li><li>"Install app" یا "Add to Home screen" چنیں۔</li><li>"Install" دبائیں۔</li></ol>
     <h3>آئی فون (Safari)</h3><ol><li>نیچے Share کا نشان دبائیں۔</li><li>"Add to Home Screen" چنیں۔</li></ol>
-    <p class="tr">اگر "ابھی انسٹال کریں" کا بٹن نہ آئے تو اوپر والا طریقہ استعمال کریں۔ ایپ پہلے سے انسٹال ہو تو بٹن نہیں آتا۔</p></div>`},
+    <p class="tr">اگر "ابھی انسٹال کریں" کا بٹن نہ آئے تو اوپر والا طریقہ استعمال کریں۔ ایپ پہلے سے انسٹال ہو تو بٹن نہیں آتا۔</p><div class="ck" id="dg">⏳ جانچ ہو رہی ہے…</div></div>`;diag()},
   about(){A.innerHTML=`<div class="p pv"><h2>ہمارے بارے میں</h2><p><b>قرآن پاک ڈیجیٹل استاد</b> ایک سہولت ہے جو قرآن پاک کی تلاوت درست کرنے میں مدد دیتی ہے، اور ساتھ ہی طلبہ کو ویریفائی شدہ اساتذہ سے ملاتی ہے۔</p>
     <h3>یہ کیسے کام کرتا ہے</h3><ul><li><b>مشق:</b> مائیک کے سامنے پڑھیں؛ غلطی پر ایپ روک کر قاری کی آواز میں درست ادائیگی سناتی ہے۔</li><li><b>اساتذہ:</b> ہر استاد کی سند اور شناخت جانچی جاتی ہے، پھر ہی وہ فہرست میں آتا ہے۔</li><li><b>ریکویسٹ:</b> طالب علم استاد کو ریکویسٹ بھیجتا ہے؛ جانچ کے بعد وہ استاد تک پہنچتی ہے۔</li></ul>
     <h3>رابطہ</h3><p>سوال یا شکایت کے لیے واٹس ایپ: <a class="lk" href="https://wa.me/${WA_NUM}" target="_blank" rel="noopener" dir="ltr">0319 6494172</a></p></div>`}
